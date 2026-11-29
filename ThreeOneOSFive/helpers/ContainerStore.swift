@@ -40,6 +40,7 @@ enum ContainerStore {
     static let systemDataRoot = "/var/mobile/Containers/Data/System"
     private static let cacheLock = NSLock()
     private static var resolvedContainerPathsByBundleID: [String: String] = [:]
+    private static var retainedHandlesByPath: [String: Int64] = [:]
     private static var shouldUseBadQuery: Bool {
         ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 17
     }
@@ -63,6 +64,60 @@ enum ContainerStore {
         "com.apple.compass", "com.apple.Magnifier", "com.apple.DocumentsApp"
     ]
 
+    static func invalidateCachedContainerPath(bundleID: String? = nil) {
+        cacheLock.lock()
+        if let bundleID {
+            resolvedContainerPathsByBundleID.removeValue(forKey: bundleID)
+        } else {
+            resolvedContainerPathsByBundleID.removeAll()
+        }
+        cacheLock.unlock()
+    }
+
+    static func isContainerPathAccessible(_ path: String) -> Bool {
+        let canonical = ContainerDiscoveryMerger.canonicalPath(path)
+        guard isApplicationContainerPath(canonical) else { return false }
+        _ = grantContainerAccess(path)
+        _ = grantContainerAccess(canonical)
+        let fd = open(canonical, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        if fd >= 0 {
+            close(fd)
+            return true
+        }
+        var st = stat()
+        if lstat(canonical, &st) == 0 && (st.st_mode & S_IFMT) == S_IFDIR {
+            return true
+        }
+        let docsPath = (canonical as NSString).appendingPathComponent("Documents")
+        _ = grantContainerAccess(docsPath)
+        if lstat(docsPath, &st) == 0 {
+            return true
+        }
+        return FileManager.default.fileExists(atPath: canonical) || FileManager.default.fileExists(atPath: docsPath)
+    }
+
+    static func grantPathHierarchyAccess(_ targetPath: String, containerRoot: String? = nil) {
+        let canonicalTarget = ContainerDiscoveryMerger.canonicalPath(targetPath)
+        guard !canonicalTarget.isEmpty else { return }
+
+        if let containerRoot {
+            let canonicalRoot = ContainerDiscoveryMerger.canonicalPath(containerRoot)
+            _ = grantContainerAccess(containerRoot)
+            _ = grantContainerAccess(canonicalRoot)
+            if canonicalTarget.hasPrefix(canonicalRoot + "/") {
+                let relative = String(canonicalTarget.dropFirst(canonicalRoot.count + 1))
+                var cursor = canonicalRoot
+                for component in relative.split(separator: "/").map(String.init) where !component.isEmpty {
+                    cursor = (cursor as NSString).appendingPathComponent(component)
+                    _ = grantContainerAccess(cursor)
+                }
+                return
+            }
+        }
+        _ = grantContainerAccess(targetPath)
+        _ = grantContainerAccess(canonicalTarget)
+    }
+
     static func resolveAppContainerPath(bundleID: String) -> String? {
         guard (try? PatchPathValidator.canonicalBundleIdentifier(bundleID)) == bundleID else {
             return nil
@@ -70,16 +125,28 @@ enum ContainerStore {
         cacheLock.lock()
         let cachedPath = resolvedContainerPathsByBundleID[bundleID]
         cacheLock.unlock()
-        if let cachedPath, isApplicationContainerPath(cachedPath) {
-            _ = grantContainerAccess(cachedPath)
+        if let cachedPath, isContainerPathAccessible(cachedPath) {
             return cachedPath
+        } else if cachedPath != nil {
+            invalidateCachedContainerPath(bundleID: bundleID)
         }
+
+        _ = grantContainerAccess(appDataRoot)
+        _ = grantContainerAccess("/private" + appDataRoot)
 
         func acceptResolvedPath(_ rawPath: String, source: String) -> String? {
             let canonical = ContainerDiscoveryMerger.canonicalPath(rawPath)
             guard isApplicationContainerPath(canonical) else { return nil }
             _ = grantContainerAccess(rawPath)
             _ = grantContainerAccess(canonical)
+            let docsPath = (canonical as NSString).appendingPathComponent("Documents")
+            let libPath = (canonical as NSString).appendingPathComponent("Library")
+            _ = grantContainerAccess(docsPath)
+            _ = grantContainerAccess(libPath)
+            guard isContainerPathAccessible(canonical) else {
+                log("patch: \(source) candidate \(canonical) not accessible yet for \(bundleID)")
+                return nil
+            }
             cacheLock.lock()
             resolvedContainerPathsByBundleID[bundleID] = canonical
             cacheLock.unlock()
@@ -132,10 +199,16 @@ enum ContainerStore {
         }
 
         let fm = FileManager.default
-        let isFreeFire = (bundleID == "com.dts.freefireth" || bundleID == "com.dts.freefiremax")
-        let expectedFFAsset = (bundleID == "com.dts.freefiremax")
-            ? "assetindexer.739278~1"
-            : "assetindexer.7176296~1"
+        let isFreeFireMax = (bundleID == "com.dts.freefiremax")
+        let isFreeFireNormal = (bundleID == "com.dts.freefireth")
+        let isFreeFire = isFreeFireMax || isFreeFireNormal
+        let otherFFBundleID = isFreeFireMax ? "com.dts.freefireth" : "com.dts.freefiremax"
+        let exactFFAssets: [String] = isFreeFireMax
+            ? ["assetindexer.YJ~2FW7EkU5pRkVg51NrKyx4LXid8~3D", "assetindexer.739278~1"]
+            : ["assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D", "assetindexer.7176296~1"]
+        let otherFFAssets: [String] = isFreeFireMax
+            ? ["assetindexer.U6Zffc4YIR3DslNj3cXvYGAqz58~3D", "assetindexer.7176296~1"]
+            : ["assetindexer.YJ~2FW7EkU5pRkVg51NrKyx4LXid8~3D", "assetindexer.739278~1"]
         var freeFireAvatarFallback: String?
 
         for dir in dirs {
@@ -144,45 +217,58 @@ enum ContainerStore {
             let canonical = ContainerDiscoveryMerger.canonicalPath(dir)
             guard isApplicationContainerPath(canonical) else { continue }
 
-            let rootHandle = grantContainerAccess(dir)
+            _ = grantContainerAccess(dir)
+            _ = grantContainerAccess(canonical)
             let metaPath = metadataPath(for: dir)
-            let metaHandle = grantContainerAccess(metaPath)
+            _ = grantContainerAccess(metaPath)
             if let metadata = readContainerMetadata(containerPath: dir) {
-                if metaHandle >= 0 { bad_query_release(metaHandle) }
                 if metadata.bundleID == bundleID {
                     return canonical
                 }
                 if !metadata.bundleID.isEmpty && metadata.bundleID != bundleID {
-                    if rootHandle >= 0 { bad_query_release(rootHandle) }
                     continue
                 }
-            } else if metaHandle >= 0 {
-                bad_query_release(metaHandle)
             }
 
             let libPath = (dir as NSString).appendingPathComponent("Library")
             let prefsDir = (libPath as NSString).appendingPathComponent("Preferences")
             let cachesDir = (libPath as NSString).appendingPathComponent("Caches")
             let savedDir = (libPath as NSString).appendingPathComponent("Saved Application State")
-            let h1 = grantContainerAccess(libPath)
-            let h2 = grantContainerAccess(prefsDir)
-            let h3 = grantContainerAccess(cachesDir)
-            let h4 = grantContainerAccess(savedDir)
-            defer {
-                if h4 >= 0 { bad_query_release(h4) }
-                if h3 >= 0 { bad_query_release(h3) }
-                if h2 >= 0 { bad_query_release(h2) }
-                if h1 >= 0 { bad_query_release(h1) }
-            }
+            let appSupportDir = (libPath as NSString).appendingPathComponent("Application Support")
+            let webkitDir = (libPath as NSString).appendingPathComponent("WebKit")
+            let cookiesDir = (libPath as NSString).appendingPathComponent("Cookies")
+            _ = grantContainerAccess(libPath)
+            _ = grantContainerAccess(prefsDir)
+            _ = grantContainerAccess(cachesDir)
+            _ = grantContainerAccess(savedDir)
+            _ = grantContainerAccess(appSupportDir)
+            _ = grantContainerAccess(webkitDir)
 
             let markerPaths = [
                 (prefsDir as NSString).appendingPathComponent("\(bundleID).plist"),
                 (cachesDir as NSString).appendingPathComponent(bundleID),
                 (savedDir as NSString).appendingPathComponent("\(bundleID).savedState"),
-                ((libPath as NSString).appendingPathComponent("WebKit") as NSString).appendingPathComponent(bundleID)
+                (webkitDir as NSString).appendingPathComponent(bundleID),
+                (appSupportDir as NSString).appendingPathComponent(bundleID),
+                (cookiesDir as NSString).appendingPathComponent("\(bundleID).binarycookies")
             ]
+            for mp in markerPaths { _ = grantContainerAccess(mp) }
             if markerPaths.contains(where: { fm.fileExists(atPath: $0) || access($0, F_OK) == 0 }) {
                 return canonical
+            }
+
+            if isFreeFire {
+                let oppositeMarkers = [
+                    (prefsDir as NSString).appendingPathComponent("\(otherFFBundleID).plist"),
+                    (cachesDir as NSString).appendingPathComponent(otherFFBundleID),
+                    (savedDir as NSString).appendingPathComponent("\(otherFFBundleID).savedState"),
+                    (webkitDir as NSString).appendingPathComponent(otherFFBundleID),
+                    (appSupportDir as NSString).appendingPathComponent(otherFFBundleID)
+                ]
+                for omp in oppositeMarkers { _ = grantContainerAccess(omp) }
+                if oppositeMarkers.contains(where: { fm.fileExists(atPath: $0) || access($0, F_OK) == 0 }) {
+                    continue
+                }
             }
 
             let fallbackApp = InstalledApp(bundleID: uuid, name: uuid, containerPath: dir, version: "", icon: nil)
@@ -195,23 +281,38 @@ enum ContainerStore {
             }
 
             if isFreeFire {
-                let avatarDir = (dir as NSString).appendingPathComponent(
-                    "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar"
-                )
-                let hAvatar = grantContainerAccess(avatarDir)
-                defer { if hAvatar >= 0 { bad_query_release(hAvatar) } }
-                let exactAsset = (avatarDir as NSString).appendingPathComponent(expectedFFAsset)
-                if fm.fileExists(atPath: exactAsset) || access(exactAsset, F_OK) == 0 {
-                    return canonical
+                let avatarRel = "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar"
+                grantPathHierarchyAccess((canonical as NSString).appendingPathComponent(avatarRel), containerRoot: canonical)
+                let avatarDir = (dir as NSString).appendingPathComponent(avatarRel)
+                _ = grantContainerAccess(avatarDir)
+
+                var matchedOppositeAsset = false
+                for oppAsset in otherFFAssets {
+                    let oppPath = (avatarDir as NSString).appendingPathComponent(oppAsset)
+                    _ = grantContainerAccess(oppPath)
+                    if fm.fileExists(atPath: oppPath) || access(oppPath, F_OK) == 0 {
+                        matchedOppositeAsset = true
+                        break
+                    }
                 }
+                if matchedOppositeAsset {
+                    continue
+                }
+
+                for exactName in exactFFAssets {
+                    let exactAsset = (avatarDir as NSString).appendingPathComponent(exactName)
+                    _ = grantContainerAccess(exactAsset)
+                    if fm.fileExists(atPath: exactAsset) || access(exactAsset, F_OK) == 0 {
+                        return canonical
+                    }
+                }
+
                 if fm.fileExists(atPath: avatarDir) || access(avatarDir, F_OK) == 0 {
                     if freeFireAvatarFallback == nil {
                         freeFireAvatarFallback = canonical
                     }
                 }
             }
-
-            if rootHandle >= 0 { bad_query_release(rootHandle) }
         }
         if let freeFireAvatarFallback {
             _ = grantContainerAccess(freeFireAvatarFallback)
@@ -610,20 +711,37 @@ enum ContainerStore {
         guard shouldUseBadQuery else { return -1 }
         let clean = containerPath.hasSuffix("/") ? String(containerPath.dropLast()) : containerPath
         guard !clean.isEmpty else { return -1 }
+        let canonical = ContainerDiscoveryMerger.canonicalPath(clean)
+
+        cacheLock.lock()
+        let existingHandle = retainedHandlesByPath[canonical]
+        cacheLock.unlock()
+        if let existingHandle, existingHandle >= 0, access(canonical, F_OK) == 0 {
+            return 0
+        }
+
         var pathC = clean.utf8CString.map { Int8($0) }
         let primary = bad_query(&pathC, true, nil, false)
+        var secondary: Int64 = -1
         if clean.hasPrefix("/private/var/") {
             let alt = String(clean.dropFirst("/private".count))
             var altC = alt.utf8CString.map { Int8($0) }
-            let secondary = bad_query(&altC, true, nil, false)
-            return primary >= 0 ? primary : secondary
+            secondary = bad_query(&altC, true, nil, false)
         } else if clean.hasPrefix("/var/") {
             let alt = "/private" + clean
             var altC = alt.utf8CString.map { Int8($0) }
-            let secondary = bad_query(&altC, true, nil, false)
-            return primary >= 0 ? primary : secondary
+            secondary = bad_query(&altC, true, nil, false)
         }
-        return primary
+        let chosen = primary >= 0 ? primary : secondary
+        if chosen >= 0 {
+            cacheLock.lock()
+            if retainedHandlesByPath.count < 4096 {
+                retainedHandlesByPath[canonical] = chosen
+            }
+            cacheLock.unlock()
+            return 0
+        }
+        return chosen
     }
 
     static func containersFromFilesystem() -> [InstalledApp] {

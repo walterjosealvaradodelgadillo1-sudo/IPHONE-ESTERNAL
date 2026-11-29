@@ -242,30 +242,42 @@ class AppState: ObservableObject {
         runKernelExploitIfNeeded()
     }
 
+    private static func hasVerifiedContainerAccess() -> Bool {
+        if KernelExploit.hasSandboxAccess() {
+            return true
+        }
+        let bqProbe = ContainerStore.grantContainerAccess(ContainerStore.appDataRoot)
+        _ = ContainerStore.grantContainerAccess("/private" + ContainerStore.appDataRoot)
+        if ContainerStore.resolveAppContainerPath(bundleID: "com.dts.freefireth") != nil
+            || ContainerStore.resolveAppContainerPath(bundleID: "com.dts.freefiremax") != nil {
+            return true
+        }
+        if bqProbe >= 0 && !ContainerStore.enumerateDirectoriesWithTraversalGrant(path: ContainerStore.appDataRoot).isEmpty {
+            return true
+        }
+        return false
+    }
+
     private func refreshKernelExploitStatus() {
         guard !kernelExploitRunning else { return }
 
-        if KernelExploit.requiresSandboxEscape {
-            if KernelExploit.hasSandboxAccess() {
-                if !exploitStatus.isSuccess {
-                    exploitStatus = .success(method: "kexploit")
-                    log("app: existing sandbox access is still active; skipping kernel exploit")
-                }
-                return
+        if KernelExploit.hasSandboxAccess() {
+            if !exploitStatus.isSuccess {
+                exploitStatus = .success(method: "kexploit")
+                log("app: existing sandbox access is still active; skipping kernel exploit")
             }
-            let bqProbe = ContainerStore.grantContainerAccess(ContainerStore.appDataRoot)
-            if bqProbe >= 0 {
-                bad_query_release(bqProbe)
-                if !exploitStatus.isSuccess {
-                    exploitStatus = .success(method: "MCM / bad_query")
-                    log("app: MCM / bad_query container access verified")
-                }
-                return
+            return
+        }
+        if Self.hasVerifiedContainerAccess() {
+            if !exploitStatus.isSuccess {
+                exploitStatus = .success(method: "MCM / bad_query")
+                log("app: MCM / bad_query container access verified")
             }
-            if exploitStatus.isSuccess {
-                exploitStatus = .notStarted
-                log("app: sandbox access is no longer active")
-            }
+            return
+        }
+        if KernelExploit.requiresSandboxEscape, exploitStatus.isSuccess {
+            exploitStatus = .notStarted
+            log("app: sandbox access is no longer active")
         }
     }
 
@@ -278,9 +290,7 @@ class AppState: ObservableObject {
         exploitStatus = .notStarted
         log("app: running kernel exploit on background...")
         DispatchQueue.global(qos: .userInitiated).async {
-            let bqProbe = ContainerStore.grantContainerAccess(ContainerStore.appDataRoot)
-            if bqProbe >= 0 {
-                bad_query_release(bqProbe)
+            if Self.hasVerifiedContainerAccess() {
                 DispatchQueue.main.async {
                     self.kernelExploitRunning = false
                     self.exploitStatus = .success(method: "MCM / bad_query")

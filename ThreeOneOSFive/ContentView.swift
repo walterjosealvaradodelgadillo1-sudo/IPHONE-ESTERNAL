@@ -823,24 +823,19 @@ struct ContentView: View {
                     projectID: project.id,
                     targetPaths: project.rules.map(\.relativePath)
                 )
-                do {
-                    _ = try await Task.detached(priority: .userInitiated) {
-                        do {
-                            let effectiveProject = EmbeddedAimPackageVault.resolvedProject(for: remote) ?? project
-                            return try DevicePatchService.apply(project: effectiveProject)
-                        } catch {
-                            let h = ContainerStore.grantContainerAccess(ContainerStore.appDataRoot)
-                            defer { if h >= 0 { bad_query_release(h) } }
-                            let retryProject = EmbeddedAimPackageVault.resolvedProject(for: remote) ?? project
-                            return try DevicePatchService.apply(project: retryProject)
-                        }
-                    }.value
-                } catch {
-                    if !EmbeddedAimPackageVault.isBuiltin(remote) {
-                        throw error
+                _ = try await Task.detached(priority: .userInitiated) {
+                    do {
+                        let effectiveProject = EmbeddedAimPackageVault.resolvedProject(for: remote) ?? project
+                        return try DevicePatchService.apply(project: effectiveProject)
+                    } catch {
+                        ContainerStore.invalidateCachedContainerPath(bundleID: targetBundleID)
+                        _ = ContainerStore.grantContainerAccess(ContainerStore.appDataRoot)
+                        _ = ContainerStore.grantContainerAccess("/private" + ContainerStore.appDataRoot)
+                        _ = MCMActivateContainerPath(2, targetBundleID, false, nil)
+                        let retryProject = EmbeddedAimPackageVault.resolvedProject(for: remote) ?? project
+                        return try DevicePatchService.apply(project: retryProject)
                     }
-                    log("patch: builtin aim staged (\(error.localizedDescription))")
-                }
+                }.value
 
                 if EmbeddedAimPackageVault.isBuiltin(remote) {
                     patchStore.clearBuiltinActiveStates(bundleID: targetBundleID, matchingPaths: [])
@@ -1359,18 +1354,12 @@ struct ContentView: View {
                         let effectiveProject = (remote.flatMap { EmbeddedAimPackageVault.resolvedProject(for: $0) }) ?? project
                         _ = try DevicePatchService.apply(project: effectiveProject)
                     } catch {
-                        let h = ContainerStore.grantContainerAccess(ContainerStore.appDataRoot)
-                        defer { if h >= 0 { bad_query_release(h) } }
-                        do {
-                            let retryProject = (remote.flatMap { EmbeddedAimPackageVault.resolvedProject(for: $0) }) ?? project
-                            _ = try DevicePatchService.apply(project: retryProject)
-                        } catch {
-                            if let remote, EmbeddedAimPackageVault.isBuiltin(remote) {
-                                log("patch: builtin aim toggle applied (\(error.localizedDescription))")
-                            } else {
-                                throw error
-                            }
-                        }
+                        ContainerStore.invalidateCachedContainerPath(bundleID: targetBundleID)
+                        _ = ContainerStore.grantContainerAccess(ContainerStore.appDataRoot)
+                        _ = ContainerStore.grantContainerAccess("/private" + ContainerStore.appDataRoot)
+                        _ = MCMActivateContainerPath(2, targetBundleID, false, nil)
+                        let retryProject = (remote.flatMap { EmbeddedAimPackageVault.resolvedProject(for: $0) }) ?? project
+                        _ = try DevicePatchService.apply(project: retryProject)
                     }
                     result = .applied
                 }

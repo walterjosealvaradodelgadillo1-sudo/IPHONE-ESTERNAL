@@ -74,6 +74,13 @@
     <false/>
     <key>AppReleaseDisplayVersion</key>
     <string>1.1.1</string>
+    <key>LSApplicationQueriesSchemes</key>
+    <array>
+        <string>freefireth</string>
+        <string>freefiremax</string>
+        <string>freefire</string>
+        <string>garenafreefire</string>
+    </array>
     <key>LSRequiresIPhoneOS</key>
     <true/>
     <key>NSPhotoLibraryUsageDescription</key>

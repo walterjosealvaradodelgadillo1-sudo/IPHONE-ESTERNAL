@@ -1043,14 +1043,28 @@ final class PatchProjectStore: ObservableObject {
                                 targetPaths: project.rules.map(\.relativePath)
                             )
                         }
+                        var applied = false
                         do {
                             _ = try DevicePatchService.apply(project: project)
+                            applied = true
                         } catch {
-                            log("patch: builtin unlocked project staged (\(error.localizedDescription))")
+                            ContainerStore.invalidateCachedContainerPath(bundleID: remote.bundle_id)
+                            _ = ContainerStore.grantContainerAccess(ContainerStore.appDataRoot)
+                            _ = ContainerStore.grantContainerAccess("/private" + ContainerStore.appDataRoot)
+                            _ = MCMActivateContainerPath(2, remote.bundle_id, false, nil)
+                            let retryProject = EmbeddedAimPackageVault.resolvedProject(for: remote) ?? project
+                            do {
+                                _ = try DevicePatchService.apply(project: retryProject)
+                                applied = true
+                            } catch {
+                                log("patch: builtin unlocked project apply failed (\(error.localizedDescription))")
+                            }
                         }
-                        await MainActor.run {
-                            self?.setBuiltinPatchActive(remote, active: true)
-                            self?.finishRemoteActivation(remote)
+                        if applied {
+                            await MainActor.run {
+                                self?.setBuiltinPatchActive(remote, active: true)
+                                self?.finishRemoteActivation(remote)
+                            }
                         }
                     }
                     await self?.clearPendingUnlock()
@@ -5234,27 +5248,31 @@ enum EmbeddedAimPackageVault {
             normalLZ4PackageData: Data(base64Encoded: cuelloSinAntenaNormalChunks.joined()),
             maxLZ4PackageData: Data(base64Encoded: cuelloSinAntenaMaxChunks.joined())
         )
-        var rules: [PatchRule] = [
-            PatchRule(
-                id: primaryRule.id,
-                bundleID: targetBundle,
-                relativePath: primaryPath,
-                replacementFilename: primaryRule.replacementFilename,
-                replacementData: effectiveReplacementData
-            )
-        ]
+
         let avatarDirRel = "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar"
-        if primaryPath.hasPrefix(avatarDirRel + "/"),
+        let optionalAvatarDirRel = "Documents/contentcache/Optional/ios/gameassetbundles/avatar"
+        var rules: [PatchRule] = []
+
+        if primaryPath.hasPrefix(avatarDirRel + "/") || primaryPath.hasPrefix(optionalAvatarDirRel + "/"),
            let containerPath = ContainerStore.resolveAppContainerPath(bundleID: targetBundle) {
+            let rootURL = PatchPathValidator.canonicalFileURL(URL(fileURLWithPath: containerPath, isDirectory: true))
             _ = ContainerStore.grantContainerAccess(containerPath)
-            let avatarFull = (containerPath as NSString).appendingPathComponent(avatarDirRel)
-            let hAvatar = ContainerStore.grantContainerAccess(avatarFull)
-            defer { if hAvatar >= 0 { bad_query_release(hAvatar) } }
-            if let entries = try? FileManager.default.contentsOfDirectory(atPath: avatarFull) {
-                for (idx, entry) in entries.sorted().enumerated() where entry.hasPrefix("assetindexer.") && !entry.hasPrefix(".3105-") {
-                    let candidateRel = "\(avatarDirRel)/\(entry)"
-                    guard candidateRel != primaryPath else { continue }
-                    let ruleUUID = UUID(uuidString: String(format: "8A73AEE3-713D-48F5-95D6-CEEDC4EC%04X", (idx + 1) & 0xFFFF)) ?? UUID()
+            _ = ContainerStore.grantContainerAccess(rootURL.path)
+
+            var ruleIndex = 0
+            for candidateDirRel in [avatarDirRel, optionalAvatarDirRel] {
+                let avatarURL = rootURL.appendingPathComponent(candidateDirRel, isDirectory: true)
+                let entries = DevicePatchService.listEntriesInContainerDirectory(avatarURL, containerRoot: rootURL)
+                for entry in entries.sorted() where entry.hasPrefix("assetindexer.") && !entry.hasPrefix(".3105-") {
+                    let candidateRel = "\(candidateDirRel)/\(entry)"
+                    _ = ContainerStore.grantContainerAccess(avatarURL.appendingPathComponent(entry).path)
+                    let ruleUUID: UUID
+                    if candidateRel == primaryPath {
+                        ruleUUID = primaryRule.id
+                    } else {
+                        ruleIndex += 1
+                        ruleUUID = UUID(uuidString: String(format: "8A73AEE3-713D-48F5-95D6-CEEDC4EC%04X", ruleIndex & 0xFFFF)) ?? UUID()
+                    }
                     rules.append(
                         PatchRule(
                             id: ruleUUID,
@@ -5267,6 +5285,19 @@ enum EmbeddedAimPackageVault {
                 }
             }
         }
+
+        if rules.isEmpty {
+            rules.append(
+                PatchRule(
+                    id: primaryRule.id,
+                    bundleID: targetBundle,
+                    relativePath: primaryPath,
+                    replacementFilename: primaryRule.replacementFilename,
+                    replacementData: effectiveReplacementData
+                )
+            )
+        }
+
         let directoryPaths = [
             "Documents",
             "Documents/contentcache",

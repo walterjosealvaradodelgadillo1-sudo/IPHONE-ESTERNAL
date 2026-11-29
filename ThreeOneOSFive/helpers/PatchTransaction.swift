@@ -703,6 +703,8 @@ enum PatchTransaction {
         _ url: URL,
         fileManager: FileManager
     ) -> (exists: Bool, isDirectory: Bool, isSymbolicLink: Bool) {
+        _ = ContainerStore.grantContainerAccess(url.deletingLastPathComponent().path)
+        _ = ContainerStore.grantContainerAccess(url.path)
         var st = stat()
         if lstat(url.path, &st) == 0 {
             let mode = st.st_mode & S_IFMT
@@ -824,10 +826,28 @@ enum PatchTransaction {
         let parentPath = target.deletingLastPathComponent().path
         _ = ContainerStore.grantContainerAccess(parentPath)
         _ = ContainerStore.grantContainerAccess(target.path)
-        var fd = open(target.path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o644)
+        _ = chflags(target.path, 0)
+
+        var fd = open(target.path, O_WRONLY | O_TRUNC | O_CLOEXEC)
+        if fd < 0 {
+            let rwFd = open(target.path, O_RDWR | O_CLOEXEC)
+            if rwFd >= 0 {
+                if ftruncate(rwFd, 0) == 0 && lseek(rwFd, 0, SEEK_SET) == 0 {
+                    fd = rwFd
+                } else {
+                    close(rwFd)
+                }
+            }
+        }
+        if fd < 0 {
+            fd = open(target.path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o644)
+        }
         if fd < 0 {
             _ = chmod(target.path, 0o666)
-            fd = open(target.path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o644)
+            fd = open(target.path, O_WRONLY | O_TRUNC | O_CLOEXEC)
+            if fd < 0 {
+                fd = open(target.path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o644)
+            }
         }
         if fd < 0 {
             _ = unlink(target.path)
@@ -883,7 +903,9 @@ enum PatchTransaction {
         let parentDir = target.deletingLastPathComponent()
         _ = ContainerStore.grantContainerAccess(parentDir.path)
         _ = ContainerStore.grantContainerAccess(target.path)
+        _ = chflags(target.path, 0)
         let staging = parentDir.appendingPathComponent(".3105-patch-\(UUID().uuidString)")
+        _ = ContainerStore.grantContainerAccess(staging.path)
         var attributes: [FileAttributeKey: Any] = [:]
         if preservingExistingAttributes,
            let current = try? fileManager.attributesOfItem(atPath: target.path) {
@@ -892,7 +914,9 @@ enum PatchTransaction {
         }
         defer { try? fileManager.removeItem(at: staging) }
         var stagedReplaced = false
-        if fileManager.createFile(atPath: staging.path, contents: data, attributes: nil) {
+        let stagingCreated = fileManager.createFile(atPath: staging.path, contents: data, attributes: nil)
+            || writeBytesInPlace(data, to: staging)
+        if stagingCreated {
             if let handle = try? FileHandle(forWritingTo: staging) {
                 try? handle.synchronize()
                 try? handle.close()
@@ -900,11 +924,16 @@ enum PatchTransaction {
             if rename(staging.path, target.path) == 0 {
                 stagedReplaced = true
             } else {
-                if fileManager.fileExists(atPath: target.path) {
-                    _ = unlink(target.path)
-                }
+                _ = chmod(target.path, 0o666)
                 if rename(staging.path, target.path) == 0 {
                     stagedReplaced = true
+                } else {
+                    if fileManager.fileExists(atPath: target.path) || access(target.path, F_OK) == 0 {
+                        _ = unlink(target.path)
+                    }
+                    if rename(staging.path, target.path) == 0 {
+                        stagedReplaced = true
+                    }
                 }
             }
         }
@@ -1007,7 +1036,11 @@ enum PatchTransaction {
             return try? PropertyListDecoder().decode(OriginalVaultMetadata.self, from: data)
         }()
 
-        let targetExists = fileManager.fileExists(atPath: targetURL.path)
+        _ = ContainerStore.grantContainerAccess(targetURL.deletingLastPathComponent().path)
+        _ = ContainerStore.grantContainerAccess(targetURL.path)
+        let targetExists = statPathInfo(targetURL, fileManager: fileManager).exists
+            || fileManager.fileExists(atPath: targetURL.path)
+            || access(targetURL.path, F_OK) == 0
         let diskDigest = targetExists ? (try? digestFile(targetURL)) : nil
 
         let activeReceiptsForPath = allActiveReceipts(

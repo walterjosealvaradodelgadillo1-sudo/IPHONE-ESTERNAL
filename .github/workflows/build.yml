@@ -140,10 +140,10 @@ jobs:
       - name: Upload WALTER X CHEAT IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WALTER-X-CHEAT-V3-ipa
+          name: WALTER-X-CHEAT-V4-ipa
           path: |
-            build/WALTER X CHEAT V3.ipa
-            build/WALTER-X-CHEAT-V3.ipa
+            build/WALTER X CHEAT V4.ipa
+            build/WALTER-X-CHEAT-V4.ipa
             build/WALTER-X-CHEAT-V2.ipa
             build/WALTER-X-CHEAT-unsigned.ipa
             build/VESPER-Build-49-unsigned.ipa
@@ -153,9 +153,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="walter-x-cheat-v3-build-${GITHUB_RUN_ID}"
-          gh release create "$TAG" "build/WALTER X CHEAT V3.ipa" build/WALTER-X-CHEAT-V3.ipa build/WALTER-X-CHEAT-V2.ipa build/WALTER-X-CHEAT-unsigned.ipa build/VESPER-Build-49-unsigned.ipa \
+          TAG="walter-x-cheat-v4-build-${GITHUB_RUN_ID}"
+          gh release create "$TAG" "build/WALTER X CHEAT V4.ipa" build/WALTER-X-CHEAT-V4.ipa build/WALTER-X-CHEAT-V2.ipa build/WALTER-X-CHEAT-unsigned.ipa build/VESPER-Build-49-unsigned.ipa \
             --repo "$GITHUB_REPOSITORY" \
-            --title "WALTER X CHEAT V3 Build ${GITHUB_RUN_ID}" \
-            --notes "Unsigned WALTER X CHEAT V3 (Enhanced Multi-Device Container & Asset Injection + Ultra-Safe Original File Restore) IPA built from ${GITHUB_SHA}." \
+            --title "WALTER X CHEAT V4 Build ${GITHUB_RUN_ID}" \
+            --notes "Unsigned WALTER X CHEAT V4 (Instant Non-Blocking Injection + Multi-Device Container Unlock + Ultra-Safe Original File Restore) IPA built from ${GITHUB_SHA}." \
             --target "${GITHUB_SHA}"

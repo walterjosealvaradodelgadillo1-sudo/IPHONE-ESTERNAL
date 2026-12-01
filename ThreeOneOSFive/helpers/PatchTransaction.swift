@@ -703,8 +703,6 @@ enum PatchTransaction {
         _ url: URL,
         fileManager: FileManager
     ) -> (exists: Bool, isDirectory: Bool, isSymbolicLink: Bool) {
-        _ = ContainerStore.grantContainerAccess(url.deletingLastPathComponent().path)
-        _ = ContainerStore.grantContainerAccess(url.path)
         var st = stat()
         if lstat(url.path, &st) == 0 {
             let mode = st.st_mode & S_IFMT

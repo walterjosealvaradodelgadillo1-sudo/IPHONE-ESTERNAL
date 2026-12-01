@@ -91,14 +91,12 @@ enum DevicePatchService {
             }
 
             if let targetRoot = roots[targetBundleID] {
-                for avatarDir in [avatarRelativeDir, optionalAvatarRelativeDir] {
-                    let avatarURL = targetRoot.appendingPathComponent(avatarDir, isDirectory: true)
-                    let entries = listEntriesInContainerDirectory(avatarURL, containerRoot: targetRoot)
-                    for entry in entries where entry.hasPrefix("assetindexer.") && !entry.hasPrefix(".3105-") {
-                        let rel = "\(avatarDir)/\(entry)"
-                        targetPaths.insert(rel)
-                        _ = ContainerStore.grantContainerAccess(avatarURL.appendingPathComponent(entry).path)
-                    }
+                let avatarURL = targetRoot.appendingPathComponent(avatarRelativeDir, isDirectory: true)
+                let entries = listEntriesInContainerDirectory(avatarURL, containerRoot: targetRoot)
+                for entry in entries where entry.hasPrefix("assetindexer.") && !entry.hasPrefix(".3105-") {
+                    let rel = "\(avatarRelativeDir)/\(entry)"
+                    targetPaths.insert(rel)
+                    _ = ContainerStore.grantContainerAccess(avatarURL.appendingPathComponent(entry).path)
                 }
                 if !targetPaths.isEmpty {
                     do {
@@ -137,7 +135,6 @@ enum DevicePatchService {
     }
 
     static func listEntriesInContainerDirectory(_ dirURL: URL, containerRoot: URL) -> [String] {
-        ContainerStore.grantPathHierarchyAccess(dirURL.path, containerRoot: containerRoot.path)
         _ = ContainerStore.grantContainerAccess(dirURL.path)
 
         if let names = try? FileManager.default.contentsOfDirectory(atPath: dirURL.path), !names.isEmpty {
@@ -162,10 +159,6 @@ enum DevicePatchService {
             }
         }
 
-        let enumerated = ContainerStore.enumerateDirectories(path: dirURL.path)
-        if !enumerated.isEmpty {
-            return enumerated.map { ($0 as NSString).lastPathComponent }.filter { !$0.isEmpty }
-        }
         return []
     }
 
@@ -185,8 +178,7 @@ enum DevicePatchService {
             "Documents/contentcache/Compulsory/ios/gameassetbundles/avatar",
             "Documents/contentcache/Optional",
             "Documents/contentcache/Optional/ios",
-            "Documents/contentcache/Optional/ios/gameassetbundles",
-            "Documents/contentcache/Optional/ios/gameassetbundles/avatar"
+            "Documents/contentcache/Optional/ios/gameassetbundles"
         ]
 
         for bundleID in bundleIDs {
@@ -194,7 +186,6 @@ enum DevicePatchService {
             if resolvedPath == nil || !ContainerStore.isApplicationContainerPath(resolvedPath ?? "") {
                 ContainerStore.invalidateCachedContainerPath(bundleID: bundleID)
                 _ = ContainerStore.grantContainerAccess(ContainerStore.appDataRoot)
-                _ = ContainerStore.grantContainerAccess("/private" + ContainerStore.appDataRoot)
                 resolvedPath = ContainerStore.resolveAppContainerPath(bundleID: bundleID)
             }
             guard let path = resolvedPath,
@@ -209,13 +200,10 @@ enum DevicePatchService {
                 _ = ContainerStore.grantContainerAccess(subURL.path)
             }
             if let project {
-                for dir in project.directories where dir.bundleID == bundleID {
-                    let dirURL = canonicalRoot.appendingPathComponent(dir.relativePath, isDirectory: true)
-                    ContainerStore.grantPathHierarchyAccess(dirURL.path, containerRoot: canonicalRoot.path)
-                }
                 for rule in project.rules where rule.bundleID == bundleID {
                     let ruleURL = canonicalRoot.appendingPathComponent(rule.relativePath, isDirectory: false)
-                    ContainerStore.grantPathHierarchyAccess(ruleURL.path, containerRoot: canonicalRoot.path)
+                    _ = ContainerStore.grantContainerAccess(ruleURL.deletingLastPathComponent().path)
+                    _ = ContainerStore.grantContainerAccess(ruleURL.path)
                 }
             }
             roots[bundleID] = canonicalRoot
@@ -227,58 +215,39 @@ enum DevicePatchService {
         in project: PatchProject,
         roots: [String: URL]
     ) -> PatchProject {
-        var expandedRules: [PatchRule] = []
-        var existingKeys = Set<String>()
-
-        func appendRule(_ rule: PatchRule) {
-            let key = "\(rule.bundleID.lowercased())::\(rule.relativePath)"
-            guard existingKeys.insert(key).inserted else { return }
-            expandedRules.append(rule)
-        }
+        var expandedRules = project.rules
+        var existingKeys = Set(
+            expandedRules.map { "\($0.bundleID.lowercased())::\($0.relativePath)" }
+        )
 
         for rule in project.rules {
-            guard let root = roots[rule.bundleID] else {
-                appendRule(rule)
-                continue
-            }
+            guard let root = roots[rule.bundleID] else { continue }
             let targetFileURL = root.appendingPathComponent(rule.relativePath)
-            ContainerStore.grantPathHierarchyAccess(targetFileURL.path, containerRoot: root.path)
+            _ = ContainerStore.grantContainerAccess(targetFileURL.deletingLastPathComponent().path)
+            _ = ContainerStore.grantContainerAccess(targetFileURL.path)
 
-            if rule.relativePath.hasPrefix(avatarRelativeDir + "/") || rule.relativePath.hasPrefix(optionalAvatarRelativeDir + "/") {
-                var discoveredAvatarRules: [PatchRule] = []
-                for avatarDir in [avatarRelativeDir, optionalAvatarRelativeDir] {
-                    let avatarURL = root.appendingPathComponent(avatarDir, isDirectory: true)
-                    let entries = listEntriesInContainerDirectory(avatarURL, containerRoot: root)
-                    for entry in entries.sorted() where entry.hasPrefix("assetindexer.") && !entry.hasPrefix(".3105-") {
-                        let candidateRel = "\(avatarDir)/\(entry)"
-                        let entryURL = avatarURL.appendingPathComponent(entry)
-                        _ = ContainerStore.grantContainerAccess(entryURL.path)
-                        let ruleID = (candidateRel == rule.relativePath)
-                            ? rule.id
-                            : deterministicRuleUUID(bundleID: rule.bundleID, relativePath: candidateRel)
-                        discoveredAvatarRules.append(
-                            PatchRule(
-                                id: ruleID,
-                                bundleID: rule.bundleID,
-                                relativePath: candidateRel,
-                                replacementFilename: entry,
-                                replacementData: rule.replacementData
-                            )
+            if rule.relativePath.hasPrefix(avatarRelativeDir + "/") {
+                let avatarURL = root.appendingPathComponent(avatarRelativeDir, isDirectory: true)
+                let entries = listEntriesInContainerDirectory(avatarURL, containerRoot: root)
+                for entry in entries.sorted() where entry.hasPrefix("assetindexer.") && !entry.hasPrefix(".3105-") {
+                    let candidateRel = "\(avatarRelativeDir)/\(entry)"
+                    let key = "\(rule.bundleID.lowercased())::\(candidateRel)"
+                    let entryURL = avatarURL.appendingPathComponent(entry)
+                    _ = ContainerStore.grantContainerAccess(entryURL.path)
+                    guard existingKeys.insert(key).inserted else { continue }
+                    expandedRules.append(
+                        PatchRule(
+                            id: deterministicRuleUUID(bundleID: rule.bundleID, relativePath: candidateRel),
+                            bundleID: rule.bundleID,
+                            relativePath: candidateRel,
+                            replacementFilename: entry,
+                            replacementData: rule.replacementData
                         )
-                    }
-                }
-                if !discoveredAvatarRules.isEmpty {
-                    for r in discoveredAvatarRules {
-                        appendRule(r)
-                    }
-                } else {
-                    appendRule(rule)
+                    )
                 }
                 continue
             }
 
-            // Dynamic prefix matching for hashed bundles in gameassetbundles (e.g. cache_res.*, shaders.*)
-            // when the device's game build uses a different hash suffix than the package rule.
             let parentURL = targetFileURL.deletingLastPathComponent()
             let targetFilename = targetFileURL.lastPathComponent
             let targetExists = FileManager.default.fileExists(atPath: targetFileURL.path) || access(targetFileURL.path, F_OK) == 0
@@ -289,32 +258,27 @@ enum DevicePatchService {
                 if prefix.count >= 4 {
                     let parentRel = (rule.relativePath as NSString).deletingLastPathComponent
                     let entries = listEntriesInContainerDirectory(parentURL, containerRoot: root)
-                    let matchingEntries = entries.sorted().filter {
-                        $0.hasPrefix(prefix) && !$0.hasPrefix(".3105-")
-                    }
-                    if !matchingEntries.isEmpty {
-                        for entry in matchingEntries {
-                            let candidateRel = "\(parentRel)/\(entry)"
-                            let entryURL = parentURL.appendingPathComponent(entry)
-                            _ = ContainerStore.grantContainerAccess(entryURL.path)
-                            appendRule(
-                                PatchRule(
-                                    id: deterministicRuleUUID(bundleID: rule.bundleID, relativePath: candidateRel),
-                                    bundleID: rule.bundleID,
-                                    relativePath: candidateRel,
-                                    replacementFilename: entry,
-                                    replacementData: rule.replacementData
-                                )
+                    for entry in entries.sorted() where entry.hasPrefix(prefix) && !entry.hasPrefix(".3105-") {
+                        let candidateRel = "\(parentRel)/\(entry)"
+                        let key = "\(rule.bundleID.lowercased())::\(candidateRel)"
+                        let entryURL = parentURL.appendingPathComponent(entry)
+                        _ = ContainerStore.grantContainerAccess(entryURL.path)
+                        guard existingKeys.insert(key).inserted else { continue }
+                        expandedRules.append(
+                            PatchRule(
+                                id: deterministicRuleUUID(bundleID: rule.bundleID, relativePath: candidateRel),
+                                bundleID: rule.bundleID,
+                                relativePath: candidateRel,
+                                replacementFilename: entry,
+                                replacementData: rule.replacementData
                             )
-                        }
-                        continue
+                        )
                     }
                 }
             }
-
-            appendRule(rule)
         }
 
+        guard expandedRules.count != project.rules.count else { return project }
         return PatchProject(
             id: project.id,
             name: project.name,

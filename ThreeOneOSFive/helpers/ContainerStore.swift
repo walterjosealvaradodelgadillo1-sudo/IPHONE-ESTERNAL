@@ -41,6 +41,7 @@ enum ContainerStore {
     private static let cacheLock = NSLock()
     private static var resolvedContainerPathsByBundleID: [String: String] = [:]
     private static var retainedHandlesByPath: [String: Int64] = [:]
+    private static var attemptedGrantPaths: Set<String> = []
     private static var shouldUseBadQuery: Bool {
         ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 17
     }
@@ -71,6 +72,7 @@ enum ContainerStore {
         } else {
             resolvedContainerPathsByBundleID.removeAll()
         }
+        attemptedGrantPaths.removeAll()
         cacheLock.unlock()
     }
 
@@ -125,28 +127,16 @@ enum ContainerStore {
         cacheLock.lock()
         let cachedPath = resolvedContainerPathsByBundleID[bundleID]
         cacheLock.unlock()
-        if let cachedPath, isContainerPathAccessible(cachedPath) {
+        if let cachedPath, isApplicationContainerPath(cachedPath) {
+            _ = grantContainerAccess(cachedPath)
             return cachedPath
-        } else if cachedPath != nil {
-            invalidateCachedContainerPath(bundleID: bundleID)
         }
-
-        _ = grantContainerAccess(appDataRoot)
-        _ = grantContainerAccess("/private" + appDataRoot)
 
         func acceptResolvedPath(_ rawPath: String, source: String) -> String? {
             let canonical = ContainerDiscoveryMerger.canonicalPath(rawPath)
             guard isApplicationContainerPath(canonical) else { return nil }
             _ = grantContainerAccess(rawPath)
             _ = grantContainerAccess(canonical)
-            let docsPath = (canonical as NSString).appendingPathComponent("Documents")
-            let libPath = (canonical as NSString).appendingPathComponent("Library")
-            _ = grantContainerAccess(docsPath)
-            _ = grantContainerAccess(libPath)
-            guard isContainerPathAccessible(canonical) else {
-                log("patch: \(source) candidate \(canonical) not accessible yet for \(bundleID)")
-                return nil
-            }
             cacheLock.lock()
             resolvedContainerPathsByBundleID[bundleID] = canonical
             cacheLock.unlock()
@@ -714,34 +704,30 @@ enum ContainerStore {
         let canonical = ContainerDiscoveryMerger.canonicalPath(clean)
 
         cacheLock.lock()
-        let existingHandle = retainedHandlesByPath[canonical]
-        cacheLock.unlock()
-        if let existingHandle, existingHandle >= 0, access(canonical, F_OK) == 0 {
+        if let existingHandle = retainedHandlesByPath[canonical], existingHandle >= 0 {
+            cacheLock.unlock()
             return 0
         }
+        if attemptedGrantPaths.contains(canonical) {
+            cacheLock.unlock()
+            return -1
+        }
+        if attemptedGrantPaths.count < 8192 {
+            attemptedGrantPaths.insert(canonical)
+        }
+        cacheLock.unlock()
 
         var pathC = clean.utf8CString.map { Int8($0) }
         let primary = bad_query(&pathC, true, nil, false)
-        var secondary: Int64 = -1
-        if clean.hasPrefix("/private/var/") {
-            let alt = String(clean.dropFirst("/private".count))
-            var altC = alt.utf8CString.map { Int8($0) }
-            secondary = bad_query(&altC, true, nil, false)
-        } else if clean.hasPrefix("/var/") {
-            let alt = "/private" + clean
-            var altC = alt.utf8CString.map { Int8($0) }
-            secondary = bad_query(&altC, true, nil, false)
-        }
-        let chosen = primary >= 0 ? primary : secondary
-        if chosen >= 0 {
+        if primary >= 0 {
             cacheLock.lock()
             if retainedHandlesByPath.count < 4096 {
-                retainedHandlesByPath[canonical] = chosen
+                retainedHandlesByPath[canonical] = primary
             }
             cacheLock.unlock()
             return 0
         }
-        return chosen
+        return primary
     }
 
     static func containersFromFilesystem() -> [InstalledApp] {

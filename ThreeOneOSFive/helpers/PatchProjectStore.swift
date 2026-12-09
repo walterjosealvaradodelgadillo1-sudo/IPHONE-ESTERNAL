@@ -1246,7 +1246,11 @@ final class PatchProjectStore: ObservableObject {
 
 
 enum EmbeddedAimPackageVault {
-    static let builtinEntries: [RemotePatch] = [
+    static let builtinEntries: [RemotePatch] = baseBuiltinEntries
+        + BuiltinHologramPackages.entries
+        + BuiltinTexturePackages.entries
+
+    private static let baseBuiltinEntries: [RemotePatch] = [
         RemotePatch(
             id: "walter-cuello-antena-normal",
             name: "CUELLO - ANTENA • FF NORMAL",
@@ -1505,6 +1509,10 @@ enum EmbeddedAimPackageVault {
         case "walter-aimbot-cabeza-sin-antena-max": return UUID(uuidString: "4D69CAFB-9927-40F7-BDC4-482C29332154")
         case "walter-holograma-rgb-normal": return UUID(uuidString: "95BAFE1C-E8E6-49E0-81B3-F1BC9961F687")
         default:
+            if let extraID = BuiltinHologramPackages.projectID(for: remote.id)
+                ?? BuiltinTexturePackages.projectID(for: remote.id) {
+                return extraID
+            }
             if let match = builtinEntries.first(where: { $0.sha256.caseInsensitiveCompare(remote.sha256) == .orderedSame }) {
                 return projectID(for: match)
             }
@@ -1538,6 +1546,10 @@ enum EmbeddedAimPackageVault {
             return Data(base64Encoded: cuelloSinAntenaMaxChunks.joined())
         case "walter-holograma-rgb-normal": return Data(base64Encoded: hologramaRgbNormalChunks.joined())
         default:
+            if let extraData = BuiltinHologramPackages.rawData(for: remote.id)
+                ?? BuiltinTexturePackages.rawData(for: remote.id) {
+                return extraData
+            }
             if let match = builtinEntries.first(where: { $0.sha256.caseInsensitiveCompare(remote.sha256) == .orderedSame }) {
                 return rawData(for: match)
             }

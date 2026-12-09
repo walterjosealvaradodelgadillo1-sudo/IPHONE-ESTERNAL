@@ -24,7 +24,7 @@ struct ContentView: View {
     @State private var selectedAppTab = 0
     @State private var tabContentOpacity = 1.0
     @AppStorage("vesper.selectedPatchGame") private var selectedPatchGame = "normal"
-    @AppStorage("vesper.selectedBodyWeaponsCategory") private var selectedBodyWeaponsCategory = "body"
+    @AppStorage("vesper.selectedBodyWeaponsCategory") private var selectedBodyWeaponsCategory = "weapons"
     @AppStorage("keepPatchesActiveAfterExit") private var keepPatchesActiveAfterExit = true
     @AppStorage("jxzue.backgroundAnimationEnabled") private var backgroundAnimationEnabled = true
     @AppStorage("jxzue.selectedHoloStyle") private var selectedHoloStyle = "verde"

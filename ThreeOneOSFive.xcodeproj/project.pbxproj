@@ -42,6 +42,8 @@
 		3105B218 /* DevicePatchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105B118; };
 		3105B219 /* PatchProjectLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105B119; };
 		3105B220 /* PatchProjectStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105B120; };
+		3105B224 /* BuiltinHologramPackages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105B124; };
+		3105B225 /* BuiltinTexturePackages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105B125; };
 		3105V200 /* VesperDashRemoteSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105V100; };
 		3105B221 /* PatchProjectsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105B121; };
 		3105B222 /* PatchProjectEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105B122; };
@@ -135,6 +137,8 @@
 		3105B118 /* DevicePatchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePatchService.swift; sourceTree = "<group>"; };
 		3105B119 /* PatchProjectLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchProjectLibrary.swift; sourceTree = "<group>"; };
 		3105B120 /* PatchProjectStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchProjectStore.swift; sourceTree = "<group>"; };
+		3105B124 /* BuiltinHologramPackages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinHologramPackages.swift; sourceTree = "<group>"; };
+		3105B125 /* BuiltinTexturePackages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltinTexturePackages.swift; sourceTree = "<group>"; };
 		3105V100 /* VesperDashRemoteSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VesperDashRemoteSync.swift; sourceTree = "<group>"; };
 		3105B121 /* PatchProjectsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchProjectsView.swift; sourceTree = "<group>"; };
 		3105B122 /* PatchProjectEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchProjectEditorView.swift; sourceTree = "<group>"; };
@@ -277,6 +281,8 @@
 				3105B118 /* DevicePatchService.swift */,
 				3105B119 /* PatchProjectLibrary.swift */,
 				3105B120 /* PatchProjectStore.swift */,
+				3105B124 /* BuiltinHologramPackages.swift */,
+				3105B125 /* BuiltinTexturePackages.swift */,
 				3105V100 /* VesperDashRemoteSync.swift */,
 				3105G103 /* PatchWorkspaceService.swift */,
 				3105H100 /* AppTabNavigationState.swift */,
@@ -432,6 +438,8 @@
 				3105B218,
 				3105B219,
 				3105B220,
+				3105B224,
+				3105B225,
 				3105B221,
 				3105V200,
 				3105B222,

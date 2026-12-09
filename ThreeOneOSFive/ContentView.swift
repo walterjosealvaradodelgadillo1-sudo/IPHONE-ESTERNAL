@@ -285,13 +285,7 @@ struct ContentView: View {
             .foregroundStyle(isSelected ? Color.white : Color(red: 0.76, green: 0.85, blue: 0.78))
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(
-                Group {
-                    if isSelected {
-                        AppTheme.activeTabGradient
-                    } else {
-                        AppTheme.tabInactiveBackground
-                    }
-                },
+                AppTheme.tabFillGradient(isSelected: isSelected),
                 in: RoundedRectangle(cornerRadius: 13, style: .continuous)
             )
             .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isSelected ? AppTheme.tabActiveBorder : AppTheme.tabInactiveBorder, lineWidth: 1))
@@ -341,13 +335,7 @@ struct ContentView: View {
             .foregroundStyle(isSelected ? Color.white : Color(red: 0.76, green: 0.85, blue: 0.78))
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(
-                Group {
-                    if isSelected {
-                        AppTheme.activeTabGradient
-                    } else {
-                        AppTheme.tabInactiveBackground
-                    }
-                },
+                AppTheme.tabFillGradient(isSelected: isSelected),
                 in: RoundedRectangle(cornerRadius: 13, style: .continuous)
             )
             .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isSelected ? AppTheme.tabActiveBorder : AppTheme.tabInactiveBorder, lineWidth: 1))
@@ -1895,13 +1883,7 @@ private struct PatchOptionCard: View {
                     .frame(width: 92, height: 32, alignment: .center)
                 .foregroundStyle(isEnabled ? Color.white : AppTheme.secondaryAccent)
                 .background(
-                    Group {
-                        if isEnabled {
-                            AppTheme.activeTabGradient
-                        } else {
-                            AppTheme.tabInactiveBackground
-                        }
-                    },
+                    AppTheme.tabFillGradient(isSelected: isEnabled),
                     in: RoundedRectangle(cornerRadius: 9, style: .continuous)
                 )
                 .overlay {

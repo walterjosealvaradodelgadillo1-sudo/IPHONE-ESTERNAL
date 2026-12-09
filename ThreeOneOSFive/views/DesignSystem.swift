@@ -45,6 +45,17 @@ enum AppTheme {
             endPoint: .trailing
         )
     }
+
+    static func tabFillGradient(isSelected: Bool) -> LinearGradient {
+        if isSelected {
+            return activeTabGradient
+        }
+        return LinearGradient(
+            colors: [tabInactiveBackground, tabInactiveBackground],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
 }
 
 struct AppRowIcon: View {

@@ -225,13 +225,7 @@ struct LicenseActivationView: View {
                     .foregroundStyle(isSelected ? Color.white : Color(red: 0.76, green: 0.85, blue: 0.78))
                     .frame(maxWidth: .infinity, minHeight: 38)
                     .background(
-                        Group {
-                            if isSelected {
-                                AppTheme.activeTabGradient
-                            } else {
-                                AppTheme.tabInactiveBackground
-                            }
-                        },
+                        AppTheme.tabFillGradient(isSelected: isSelected),
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                     )
                     .overlay(

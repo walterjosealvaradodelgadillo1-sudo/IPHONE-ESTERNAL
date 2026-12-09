@@ -21,7 +21,7 @@ struct ThreeOneOSFiveApp: App {
         // Bundle name, executable name, display name and icon may differ after
         // signing/repackaging; do not block or terminate the app for that.
         _identityViolation = State(initialValue: false)
-        log("app: WALTER X CHEAT launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
+        log("app: JXZUE SENSI launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 
     private var language: AppLanguage {
@@ -319,17 +319,27 @@ private struct WelcomeView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(height: 112)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(AppTheme.accent.opacity(0.7), lineWidth: 1))
-                Text("WELCOME TO WALTER X CHEAT")
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(AppTheme.heroBorder.opacity(0.8), lineWidth: 1.2))
+                    .shadow(color: AppTheme.accent.opacity(0.45), radius: 16)
+                Text("WELCOME TO JXZUE SENSI")
                     .font(.system(size: 20, weight: .black, design: .rounded))
                     .tracking(1.2)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
+                Text("PANEL PRIVADO")
+                    .font(.system(size: 10, weight: .black, design: .rounded))
+                    .tracking(1.4)
+                    .foregroundStyle(AppTheme.secondaryAccent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(AppTheme.tabInactiveBackground, in: Capsule())
+                    .overlay(Capsule().stroke(AppTheme.pillBorder, lineWidth: 1))
             }
             .padding(28)
-            .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.42), lineWidth: 1))
+            .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(AppTheme.heroBorder.opacity(0.65), lineWidth: 1.2))
+            .shadow(color: AppTheme.accent.opacity(0.28), radius: 24, y: 10)
             .padding(24)
         }
         .preferredColorScheme(.dark)

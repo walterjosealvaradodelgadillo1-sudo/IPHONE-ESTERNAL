@@ -209,16 +209,16 @@ struct VesperAppSettings: Decodable {
     let footerText: String
 
     static let fallback = VesperAppSettings(
-        appName: "WALTER X CHEAT",
-        developerName: "Walter",
-        developerSubtitle: "WALTER X CHEAT Developer",
-        channelName: "WALTER X CHEAT Official Instagram",
-        channelHandle: "@yooo_walter",
-        channelURL: "https://www.instagram.com/yooo_walter/",
-        ownerName: "WALTER X CHEAT Owner",
-        ownerHandle: "@yooo_walter",
-        ownerURL: "https://www.instagram.com/yooo_walter/",
-        footerText: "WALTER X CHEAT • READY"
+        appName: "JXZUE SENSI",
+        developerName: "Jxzue",
+        developerSubtitle: "JXZUE SENSI Official Panel",
+        channelName: "JXZUE SENSI Official Instagram",
+        channelHandle: "@jxzue__xz",
+        channelURL: "https://www.instagram.com/jxzue__xz/",
+        ownerName: "JXZUE SENSI Owner",
+        ownerHandle: "@jxzue__xz",
+        ownerURL: "https://www.instagram.com/jxzue__xz/",
+        footerText: "JXZUE SENSI • READY"
     )
 
     init(appName: String, developerName: String, developerSubtitle: String, channelName: String, channelHandle: String, channelURL: String, ownerName: String, ownerHandle: String, ownerURL: String, footerText: String) {

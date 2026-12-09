@@ -137,15 +137,12 @@ jobs:
           M3SB_PACKAGE_TOKEN: ${{ secrets.M3SB_PACKAGE_TOKEN || 'S12mtcUb8r' }}
           M3SB_HMAC_SECRET: ${{ secrets.M3SB_HMAC_SECRET || 'faf96321eed09a7d9986b033624d63c5956c8eef5d3f323cb7e5beaa7f06e273' }}
 
-      - name: Upload WALTER X CHEAT IPA Artifact
+      - name: Upload JxzueSensi IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WALTER-X-CHEAT-V4-ipa
+          name: JxzueSensi-ipa
           path: |
-            build/WALTER X CHEAT V4.ipa
-            build/WALTER-X-CHEAT-V4.ipa
-            build/WALTER-X-CHEAT-V2.ipa
-            build/WALTER-X-CHEAT-unsigned.ipa
+            build/JxzueSensi.ipa
             build/VESPER-Build-49-unsigned.ipa
           if-no-files-found: error
 

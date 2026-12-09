@@ -1,13 +1,25 @@
 import SwiftUI
 
 enum AppTheme {
-    static let accent = Color.white
-    static let secondaryAccent = Color.white
-    static let pageBackground = Color.black
-    static let consoleBackground = Color.black
-    static let referenceCard = Color.black.opacity(0.62)
+    // Jxzue Sensi emerald cyber palette adapted from Jxzue_Sensi_con_texturas_1
+    static let accent = Color(red: 0.125, green: 0.902, blue: 0.420) // #20e66b
+    static let secondaryAccent = Color(red: 0.553, green: 0.961, blue: 0.678) // #8df5ad
+    static let pageBackground = Color(red: 0.008, green: 0.027, blue: 0.016) // #020704
+    static let consoleBackground = Color(red: 0.027, green: 0.075, blue: 0.043) // #07130b
+    static let referenceCard = Color(red: 0.031, green: 0.094, blue: 0.055).opacity(0.84)
+    static let cardTop = Color(red: 0.047, green: 0.133, blue: 0.075).opacity(0.84) // rgba(12,34,19,.84)
+    static let cardBottom = Color(red: 0.012, green: 0.059, blue: 0.031).opacity(0.86) // rgba(3,15,8,.86)
+    static let cardBorder = Color(red: 0.208, green: 0.388, blue: 0.267) // #356344
+    static let heroBorder = Color(red: 0.212, green: 0.851, blue: 0.471) // #36d978
+    static let pillBorder = Color(red: 0.141, green: 0.478, blue: 0.263) // #247a43
+    static let tabInactiveBackground = Color(red: 0.063, green: 0.125, blue: 0.086) // #102016
+    static let tabInactiveBorder = Color(red: 0.157, green: 0.380, blue: 0.231) // #28613b
+    static let tabActiveStart = Color(red: 0.031, green: 0.482, blue: 0.208) // #087b35
+    static let tabActiveEnd = Color(red: 0.125, green: 0.776, blue: 0.361) // #20c65c
+    static let tabActiveBorder = Color(red: 0.569, green: 0.961, blue: 0.678) // #91f5ad
+    static let mutedText = Color(red: 0.663, green: 0.773, blue: 0.690) // #a9c5b0
     static let paper = Color.white
-    static let ink = Color.black
+    static let ink = Color(red: 0.012, green: 0.043, blue: 0.024)
     static let pageInset: CGFloat = 16
     static let rowIconSize: CGFloat = 17
     static let rowIconFrame: CGFloat = 28
@@ -17,6 +29,22 @@ enum AppTheme {
     static let appIconSize: CGFloat = 32
     static let emptyIconSize: CGFloat = 30
     static let selectionIconSize: CGFloat = 18
+
+    static var cardGradient: LinearGradient {
+        LinearGradient(
+            colors: [cardTop, cardBottom],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    static var activeTabGradient: LinearGradient {
+        LinearGradient(
+            colors: [tabActiveStart, tabActiveEnd],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
 }
 
 struct AppRowIcon: View {

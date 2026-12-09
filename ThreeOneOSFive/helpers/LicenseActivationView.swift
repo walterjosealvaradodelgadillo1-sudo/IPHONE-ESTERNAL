@@ -44,27 +44,28 @@ struct LicenseActivationView: View {
                                 .padding(.bottom, 16)
 
                             VStack(spacing: 6) {
-                                Text("WALTER X CHEAT")
-                                    .font(.system(size: 24, weight: .black, design: .rounded))
-                                    .tracking(1.4)
+                                Text("JXZUE SENSI")
+                                    .font(.system(size: 26, weight: .black, design: .rounded))
+                                    .tracking(1.6)
                                     .foregroundStyle(.white)
+                                    .shadow(color: AppTheme.accent.opacity(0.45), radius: 10)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.75)
 
                                 HStack(spacing: 6) {
                                     Image(systemName: "checkmark.shield.fill")
                                         .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(Color(red: 0.22, green: 0.94, blue: 0.62))
-                                    Text("WALTER X CHEAT • KEYAUTH CLOUD")
+                                        .foregroundStyle(AppTheme.accent)
+                                    Text("JXZUE SENSI • PANEL PRIVADO")
                                         .font(.system(size: 10, weight: .black, design: .rounded))
                                         .tracking(1.6)
-                                        .foregroundStyle(.white.opacity(0.76))
+                                        .foregroundStyle(AppTheme.secondaryAccent)
                                 }
 
                                 Text("EXTERNAL IPHONE • \(AppInfo.displayMachineName) • iOS \(AppInfo.osVersion)")
                                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                                     .tracking(0.5)
-                                    .foregroundStyle(.white.opacity(0.45))
+                                    .foregroundStyle(AppTheme.mutedText.opacity(0.82))
                                     .padding(.top, 2)
                             }
                             .padding(.horizontal, 24)
@@ -190,9 +191,9 @@ struct LicenseActivationView: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: 82, height: 82)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(AppTheme.accent.opacity(0.85), lineWidth: 1.5))
-                .shadow(color: AppTheme.accent.opacity(logoBreathing ? 0.36 : 0.12), radius: logoBreathing ? 20 : 10)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.heroBorder.opacity(0.9), lineWidth: 1.5))
+                .shadow(color: AppTheme.accent.opacity(logoBreathing ? 0.50 : 0.20), radius: logoBreathing ? 22 : 12)
         }
         .scaleEffect(logoBreathing ? 1.02 : 0.96)
         .animation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: logoBreathing)
@@ -221,23 +222,30 @@ struct LicenseActivationView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                     }
-                    .foregroundStyle(isSelected ? Color.black : Color.white.opacity(0.65))
+                    .foregroundStyle(isSelected ? Color.white : Color(red: 0.76, green: 0.85, blue: 0.78))
                     .frame(maxWidth: .infinity, minHeight: 38)
                     .background(
-                        isSelected ? Color.white : Color.white.opacity(0.04),
-                        in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        Group {
+                            if isSelected {
+                                AppTheme.activeTabGradient
+                            } else {
+                                AppTheme.tabInactiveBackground
+                            }
+                        },
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .stroke(isSelected ? Color.white : Color.white.opacity(0.08), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(isSelected ? AppTheme.tabActiveBorder : AppTheme.tabInactiveBorder, lineWidth: 1)
                     )
+                    .shadow(color: isSelected ? AppTheme.accent.opacity(0.32) : .clear, radius: 10)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(5)
-        .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white.opacity(0.12), lineWidth: 1))
+        .background(AppTheme.consoleBackground.opacity(0.85), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private var activationCard: some View {
@@ -249,7 +257,7 @@ struct LicenseActivationView: View {
                         .frame(width: 44, height: 44)
                     Image(systemName: statusIconName)
                         .font(.system(size: 17, weight: .black))
-                        .foregroundStyle(Color.black)
+                        .foregroundStyle(AppTheme.ink)
                         .rotationEffect(.degrees(manager.isBusy ? 180 : 0))
                         .animation(.easeInOut(duration: 0.35), value: manager.isBusy)
                 }
@@ -259,19 +267,20 @@ struct LicenseActivationView: View {
                         .font(.system(size: 14, weight: .black, design: .rounded))
                         .tracking(0.4)
                         .foregroundStyle(.white)
-                    Text("WALTER X CHEAT • KEYAUTH 1.2")
+                    Text("JXZUE SENSI • KEYAUTH 1.2")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
                         .tracking(1.0)
-                        .foregroundStyle(.white.opacity(0.60))
+                        .foregroundStyle(AppTheme.secondaryAccent.opacity(0.88))
                 }
                 Spacer(minLength: 0)
                 Text(manager.authMode.rawValue)
                     .font(.system(size: 9, weight: .black, design: .monospaced))
                     .tracking(0.8)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(AppTheme.secondaryAccent)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
-                    .background(Color.white.opacity(0.92), in: Capsule())
+                    .background(AppTheme.tabInactiveBackground, in: Capsule())
+                    .overlay(Capsule().stroke(AppTheme.pillBorder, lineWidth: 1))
             }
 
             modeSelector
@@ -291,7 +300,7 @@ struct LicenseActivationView: View {
             Button(action: performSubmit) {
                 HStack(spacing: 10) {
                     if manager.isBusy {
-                        ProgressView().tint(AppTheme.ink)
+                        ProgressView().tint(.white)
                     } else {
                         Image(systemName: submitButtonIcon)
                             .font(.system(size: 15, weight: .black))
@@ -300,18 +309,14 @@ struct LicenseActivationView: View {
                         .font(.system(size: 13, weight: .black, design: .rounded))
                         .tracking(0.7)
                 }
-                .foregroundStyle(AppTheme.ink)
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(
-                    LinearGradient(
-                        colors: [Color.white, Color.white.opacity(0.92)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
+                    AppTheme.activeTabGradient,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                 )
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.24), lineWidth: 1))
-                .shadow(color: Color.white.opacity(0.22), radius: 14, y: 5)
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppTheme.tabActiveBorder, lineWidth: 1.1))
+                .shadow(color: AppTheme.accent.opacity(0.36), radius: 14, y: 5)
             }
             .buttonStyle(.plain)
             .disabled(!canSubmit || manager.isBusy)
@@ -324,25 +329,25 @@ struct LicenseActivationView: View {
 
             HStack {
                 Text("Need a license or HWID reset?")
-                    .foregroundStyle(.white.opacity(0.62))
+                    .foregroundStyle(AppTheme.mutedText)
                 Spacer()
                 Button {
-                    if let url = URL(string: "https://www.instagram.com/yooo_walter/") {
+                    if let url = URL(string: "https://www.instagram.com/jxzue__xz/") {
                         UIApplication.shared.open(url)
                     }
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "camera.fill")
                             .font(.system(size: 10, weight: .bold))
-                        Text("INSTAGRAM @YOOO_WALTER")
+                        Text("@JXZUE__XZ")
                             .font(.system(size: 10, weight: .black, design: .rounded))
                             .tracking(0.6)
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(AppTheme.secondaryAccent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color.white.opacity(0.10), in: Capsule())
-                    .overlay(Capsule().stroke(.white.opacity(0.20), lineWidth: 1))
+                    .background(AppTheme.tabInactiveBackground, in: Capsule())
+                    .overlay(Capsule().stroke(AppTheme.pillBorder, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("license-contact-owner")
@@ -350,20 +355,19 @@ struct LicenseActivationView: View {
             .font(.system(size: 11, weight: .semibold, design: .rounded))
         }
         .padding(20)
-        .background(.ultraThinMaterial.opacity(0.78), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .background(Color.black.opacity(0.92), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .stroke(
                     LinearGradient(
-                        colors: [AppTheme.accent.opacity(0.65), .white.opacity(0.12), AppTheme.accent.opacity(0.24)],
+                        colors: [AppTheme.heroBorder.opacity(0.85), AppTheme.cardBorder, AppTheme.accent.opacity(0.4)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 1
+                    lineWidth: 1.1
                 )
         )
-        .shadow(color: .black.opacity(0.38), radius: 22, y: 12)
+        .shadow(color: AppTheme.accent.opacity(0.18), radius: 22, y: 12)
         .animation(.easeOut(duration: 0.22), value: manager.message)
     }
 
@@ -605,8 +609,8 @@ struct LicenseActivationView: View {
             .buttonStyle(.plain)
         }
         .padding(13)
-        .background(Color.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.white.opacity(0.12), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private var canSubmit: Bool {
@@ -706,24 +710,42 @@ struct LicenseActivationView: View {
 }
 
 struct LoginBackdrop: View {
-    @State private var drift = false
+    @AppStorage("jxzue.backgroundAnimationEnabled") private var backgroundAnimationEnabled = true
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color.black
+                AppTheme.pageBackground
                 if let bgImage = UIImage(named: "WalterBackdrop") {
-                    Image(uiImage: bgImage)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height)
-                        .clipped()
+                    if backgroundAnimationEnabled {
+                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { timeline in
+                            let t = timeline.date.timeIntervalSinceReferenceDate
+                            let progress = (sin(t * .pi / 11.0) + 1.0) * 0.5
+                            let scale = 1.04 + progress * 0.08
+                            let offsetX = (progress - 0.5) * 12.0
+                            let offsetY = -progress * 8.0
+                            Image(uiImage: bgImage)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: geo.size.width, height: geo.size.height)
+                                .scaleEffect(scale)
+                                .offset(x: offsetX, y: offsetY)
+                                .clipped()
+                        }
+                    } else {
+                        Image(uiImage: bgImage)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .scaleEffect(1.04)
+                            .clipped()
+                    }
                 }
                 LinearGradient(
                     colors: [
-                        Color.black.opacity(0.42),
-                        Color.black.opacity(0.20),
-                        Color.black.opacity(0.52)
+                        Color(red: 0, green: 8 / 255, blue: 2 / 255).opacity(0.32),
+                        Color(red: 0, green: 8 / 255, blue: 2 / 255).opacity(0.22),
+                        Color(red: 0, green: 8 / 255, blue: 2 / 255).opacity(0.55)
                     ],
                     startPoint: .top,
                     endPoint: .bottom

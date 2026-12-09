@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="$ROOT/build"
 ARCHIVE="$BUILD_DIR/VESPER-Build-49.xcarchive"
 IPA="$BUILD_DIR/VESPER-Build-49-unsigned.ipa"
+JXZUE_IPA="$BUILD_DIR/JxzueSensi.ipa"
 WALTER_IPA="$BUILD_DIR/WALTER-X-CHEAT-unsigned.ipa"
 WALTER_V2_IPA="$BUILD_DIR/WALTER-X-CHEAT-V2.ipa"
 WALTER_V4_IPA="$BUILD_DIR/WALTER-X-CHEAT-V4.ipa"
@@ -42,8 +43,8 @@ fi
 echo "Verified no bundled local patch resources; patches are loaded only from VesperDash online."
 
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable @rybkx" "$APP/Info.plist" || true
-/usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName WALTER X CHEAT" "$APP/Info.plist" || true
-/usr/libexec/PlistBuddy -c "Set :CFBundleName WALTER X CHEAT" "$APP/Info.plist" || true
+/usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Jxzue Sensi" "$APP/Info.plist" || true
+/usr/libexec/PlistBuddy -c "Set :CFBundleName Jxzue Sensi" "$APP/Info.plist" || true
 /usr/libexec/PlistBuddy -c "Set :CFBundlePackageType APPL" "$APP/Info.plist" || true
 python3 - "$APP/Info.plist" <<'PY'
 import base64
@@ -79,11 +80,12 @@ cp -R "$APP" "$BUILD_DIR/Payload/"
 (
   cd "$BUILD_DIR"
   /usr/bin/zip -9qry "$IPA" Payload
+  cp -f "$IPA" "$JXZUE_IPA"
   cp -f "$IPA" "$WALTER_IPA"
   cp -f "$IPA" "$WALTER_V2_IPA"
   cp -f "$IPA" "$WALTER_V4_IPA"
   cp -f "$IPA" "$WALTER_V4_SPACED_IPA"
   rm -rf Payload
 )
-ls -lh "$IPA" "$WALTER_IPA" "$WALTER_V2_IPA" "$WALTER_V4_IPA" "$WALTER_V4_SPACED_IPA"
-echo "$WALTER_V4_IPA"
+ls -lh "$IPA" "$JXZUE_IPA" "$WALTER_IPA" "$WALTER_V2_IPA" "$WALTER_V4_IPA" "$WALTER_V4_SPACED_IPA"
+echo "$JXZUE_IPA"

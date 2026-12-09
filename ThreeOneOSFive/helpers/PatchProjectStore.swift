@@ -883,7 +883,7 @@ final class PatchProjectStore: ObservableObject {
         if remoteEntries.isEmpty {
             remoteEntries = EmbeddedAimPackageVault.builtinEntries
         }
-        remoteSyncMessage = "WALTER X CHEAT • AIM SRC READY"
+        remoteSyncMessage = "JXZUE SENSI • AIM SRC READY"
     }
 
     func create(project: PatchProject, password: String?) {

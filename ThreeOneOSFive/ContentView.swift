@@ -26,6 +26,9 @@ struct ContentView: View {
     @AppStorage("vesper.selectedPatchGame") private var selectedPatchGame = "normal"
     @AppStorage("vesper.selectedBodyWeaponsCategory") private var selectedBodyWeaponsCategory = "body"
     @AppStorage("keepPatchesActiveAfterExit") private var keepPatchesActiveAfterExit = true
+    @AppStorage("jxzue.backgroundAnimationEnabled") private var backgroundAnimationEnabled = true
+    @AppStorage("jxzue.selectedHoloStyle") private var selectedHoloStyle = "verde"
+    @AppStorage("jxzue.selectedTextureStyle") private var selectedTextureStyle = "camo"
     private let fileNames: [String] = []
     private let normalPatchFiles: [String] = []
     private let maxPatchFiles: [String] = []
@@ -55,17 +58,17 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selectedAppTab) {
-            appTab(title: "WALTER X CHEAT • \(appLanguage.text("vesper.tab.aim"))", tabTitle: appLanguage.text("vesper.tab.aim"), icon: "scope") { aimTab }
+            appTab(title: "JXZUE SENSI • \(appLanguage.text("vesper.tab.aim"))", tabTitle: appLanguage.text("vesper.tab.aim"), icon: "scope") { aimTab }
                 .tag(0)
-            appTab(title: "WALTER X CHEAT • HOLOGRAM", tabTitle: "HOLOGRAM", icon: "cube.transparent") { bodyWeaponsTab }
+            appTab(title: "JXZUE SENSI • HOLOGRAM", tabTitle: "HOLOGRAM", icon: "cube.transparent") { bodyWeaponsTab }
                 .tag(1)
-            appTab(title: "WALTER X CHEAT • \(appLanguage.text("vesper.tab.skin_mod"))", tabTitle: appLanguage.text("vesper.tab.skin_mod"), icon: "sparkles") { skinModTab }
+            appTab(title: "JXZUE SENSI • \(appLanguage.text("vesper.tab.skin_mod"))", tabTitle: appLanguage.text("vesper.tab.skin_mod"), icon: "sparkles") { skinModTab }
                 .tag(2)
-            appTab(title: "WALTER X CHEAT • \(appLanguage.text("vesper.tab.compatibility"))", tabTitle: appLanguage.text("vesper.tab.compatibility"), icon: "iphone") { supportedDeviceTab }
+            appTab(title: "JXZUE SENSI • \(appLanguage.text("vesper.tab.compatibility"))", tabTitle: appLanguage.text("vesper.tab.compatibility"), icon: "iphone") { supportedDeviceTab }
                 .tag(3)
-            appTab(title: "WALTER X CHEAT • \(appLanguage.text("vesper.tab.profile"))", tabTitle: appLanguage.text("vesper.tab.profile"), icon: "person.crop.circle") { profileTab }
+            appTab(title: "JXZUE SENSI • \(appLanguage.text("vesper.tab.profile"))", tabTitle: appLanguage.text("vesper.tab.profile"), icon: "person.crop.circle") { profileTab }
                 .tag(4)
-            appTab(title: "WALTER X CHEAT • \(appLanguage.text("vesper.tab.developer"))", tabTitle: appLanguage.text("vesper.tab.developer"), icon: "person.crop.circle") { developerTab }
+            appTab(title: "JXZUE SENSI • \(appLanguage.text("vesper.tab.developer"))", tabTitle: appLanguage.text("vesper.tab.developer"), icon: "person.crop.circle") { developerTab }
                 .tag(5)
         }
         .preferredColorScheme(.dark)
@@ -182,8 +185,9 @@ struct ContentView: View {
 
     private var aimTab: some View {
         VStack(spacing: 16) {
+            heroBanner
             gameIntro(
-                title: "WALTER X CHEAT • AIM",
+                title: "JXZUE SENSI • AIM",
                 subtitle: "ONLINE AIM PATCHES",
                 icon: "scope",
                 status: selectedAimPatchIsActive ? "ACTIVATED" : nil
@@ -192,12 +196,12 @@ struct ContentView: View {
                 Label("AIM HEAD ACTIVATED", systemImage: "checkmark.circle.fill")
                     .font(.system(size: 11, weight: .black, design: .rounded))
                     .tracking(0.7)
-                    .foregroundStyle(.green)
+                    .foregroundStyle(AppTheme.accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)
-                    .background(Color.green.opacity(0.12), in: Capsule())
-                    .overlay(Capsule().stroke(Color.green.opacity(0.42), lineWidth: 1))
+                    .background(AppTheme.accent.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().stroke(AppTheme.heroBorder.opacity(0.65), lineWidth: 1))
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             if isOriginalRestoredNoticeVisible {
@@ -215,14 +219,34 @@ struct ContentView: View {
         }
     }
 
+    private var heroBanner: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color(red: 3 / 255, green: 11 / 255, blue: 6 / 255).opacity(0.55))
+            Image("VesperBanner")
+                .resizable()
+                .scaledToFit()
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+        }
+        .frame(height: 168)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(AppTheme.heroBorder, lineWidth: 1.1)
+        )
+        .shadow(color: AppTheme.accent.opacity(0.28), radius: 18, y: 4)
+    }
+
     private var bodyWeaponsTab: some View {
         VStack(spacing: 16) {
-            gameIntro(title: "WALTER X CHEAT • BODY / WEAPONS", subtitle: "ONLINE BODY & WEAPONS PATCHES", icon: "square.stack.3d.up")
+            gameIntro(title: "JXZUE SENSI • BODY / WEAPONS", subtitle: "HOLOGRAMAS & BODY PATCHES", icon: "square.stack.3d.up")
             if isOriginalRestoredNoticeVisible {
                 originalRestoredBanner
             }
             patchGameSelector
             bodyWeaponsCategorySelector
+            hologramPreviewCard
             patchOptions(
                 files: [],
                 category: selectedBodyWeaponsCategory == "weapons" ? "weapons" : "body",
@@ -240,8 +264,8 @@ struct ContentView: View {
             bodyWeaponsCategoryButton(title: "WEAPONS", category: "weapons", icon: "scope")
         }
         .padding(6)
-        .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.24), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private func bodyWeaponsCategoryButton(title: String, category: String, icon: String) -> some View {
@@ -258,10 +282,20 @@ struct ContentView: View {
                     .font(.system(size: 8, weight: .bold, design: .rounded))
                     .tracking(0.8)
             }
-            .foregroundStyle(isSelected ? AppTheme.paper : AppTheme.paper.opacity(0.58))
+            .foregroundStyle(isSelected ? Color.white : Color(red: 0.76, green: 0.85, blue: 0.78))
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(isSelected ? AppTheme.accent.opacity(0.20) : Color.clear, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isSelected ? AppTheme.accent.opacity(0.78) : Color.clear, lineWidth: 1))
+            .background(
+                Group {
+                    if isSelected {
+                        AppTheme.activeTabGradient
+                    } else {
+                        AppTheme.tabInactiveBackground
+                    }
+                },
+                in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isSelected ? AppTheme.tabActiveBorder : AppTheme.tabInactiveBorder, lineWidth: 1))
+            .shadow(color: isSelected ? AppTheme.accent.opacity(0.32) : .clear, radius: 10)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -269,11 +303,12 @@ struct ContentView: View {
 
     private var skinModTab: some View {
         VStack(spacing: 16) {
-            gameIntro(title: "WALTER X CHEAT • SKIN MOD", subtitle: "ONLINE SKIN PATCHES", icon: "sparkles")
+            gameIntro(title: "JXZUE SENSI • TEXTURAS", subtitle: "SKIN MOD & TEXTURE STUDIO", icon: "sparkles")
             if isOriginalRestoredNoticeVisible {
                 originalRestoredBanner
             }
             patchGameSelector
+            texturePreviewCard
             patchOptions(files: [], category: "skin", sectionTitle: selectedPatchGameTitle, targetTitle: selectedPatchTargetTitle, targetBundleID: selectedPatchBundleID)
             gameLaunchPanel
         }
@@ -285,8 +320,8 @@ struct ContentView: View {
             patchGameButton(title: "FREE FIRE MAX", subtitle: "MAX", game: "max")
         }
         .padding(6)
-        .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.24), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private func patchGameButton(title: String, subtitle: String, game: String) -> some View {
@@ -303,10 +338,20 @@ struct ContentView: View {
                     .font(.system(size: 8, weight: .bold, design: .rounded))
                     .tracking(1)
             }
-            .foregroundStyle(isSelected ? AppTheme.paper : AppTheme.paper.opacity(0.58))
+            .foregroundStyle(isSelected ? Color.white : Color(red: 0.76, green: 0.85, blue: 0.78))
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(isSelected ? AppTheme.accent.opacity(0.20) : Color.clear, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isSelected ? AppTheme.accent.opacity(0.78) : Color.clear, lineWidth: 1))
+            .background(
+                Group {
+                    if isSelected {
+                        AppTheme.activeTabGradient
+                    } else {
+                        AppTheme.tabInactiveBackground
+                    }
+                },
+                in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isSelected ? AppTheme.tabActiveBorder : AppTheme.tabInactiveBorder, lineWidth: 1))
+            .shadow(color: isSelected ? AppTheme.accent.opacity(0.32) : .clear, radius: 10)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -314,7 +359,7 @@ struct ContentView: View {
 
     private var fileStatusTab: some View {
         VStack(spacing: 16) {
-            gameIntro(title: "WALTER X CHEAT • FILE STATUS", subtitle: "ONLINE STATUS CENTER", icon: "doc.badge.gearshape")
+            gameIntro(title: "JXZUE SENSI • FILE STATUS", subtitle: "ONLINE STATUS CENTER", icon: "doc.badge.gearshape")
             fileStatusPanel
         }
     }
@@ -324,7 +369,7 @@ struct ContentView: View {
             HStack {
                 panelTitle("PATCH FILES", icon: "checkmark.shield.fill")
                 Spacer()
-                Text("WALTER X CHEAT")
+                Text("JXZUE SENSI")
                     .font(.system(size: 9, weight: .black, design: .rounded))
                     .foregroundStyle(AppTheme.secondaryAccent)
             }
@@ -397,28 +442,30 @@ struct ContentView: View {
                 }
             }
 
-            Text("STATUS IS MANAGED BY WALTER X CHEAT")
+            Text("STATUS IS MANAGED BY JXZUE SENSI")
                 .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundStyle(AppTheme.paper.opacity(0.52))
+                .foregroundStyle(AppTheme.mutedText.opacity(0.8))
                 .padding(.top, 5)
         }
         .padding(16)
-        .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.25), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private var developerTab: some View {
         VStack(spacing: 16) {
             developerCard
+            whatsappCard
             instagramCard
         }
     }
 
     private var profileTab: some View {
         VStack(spacing: 16) {
-            gameIntro(title: "WALTER X CHEAT • \(appLanguage.text("vesper.profile.title"))", subtitle: appLanguage.text("vesper.profile.subtitle"), icon: "person.crop.circle")
+            gameIntro(title: "JXZUE SENSI • \(appLanguage.text("vesper.profile.title"))", subtitle: appLanguage.text("vesper.profile.subtitle"), icon: "person.crop.circle")
             licenseStatusCard
             profileKeyCard
+            backgroundMotionCard
             profileSupportCard
             profileLanguageCard
             profileSignOutButton
@@ -426,6 +473,32 @@ struct ContentView: View {
         .onAppear(perform: refreshProfileKey)
         .onChange(of: licenseManager.isActive) { _ in refreshProfileKey() }
         .onDisappear { isProfileKeyVisible = false }
+    }
+
+    private var backgroundMotionCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: backgroundAnimationEnabled ? "sparkles" : "pause.circle.fill")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(AppTheme.secondaryAccent)
+                .frame(width: 40, height: 40)
+                .background(AppTheme.tabInactiveBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
+            VStack(alignment: .leading, spacing: 3) {
+                Text("ANIMACIÓN DE FONDO")
+                    .font(.system(size: 11, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                Text("Activa o detén el movimiento de la imagen")
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(AppTheme.mutedText)
+            }
+            Spacer()
+            Toggle("", isOn: $backgroundAnimationEnabled)
+                .labelsHidden()
+                .tint(AppTheme.accent)
+        }
+        .padding(14)
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private var licenseStatusCard: some View {
@@ -486,8 +559,8 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.28), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private func licenseTimeRemaining(until expiry: Date, now: Date) -> String {
@@ -527,26 +600,26 @@ struct ContentView: View {
             }
             Text(appLanguage.text("vesper.profile.key_saved"))
                 .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundStyle(AppTheme.paper.opacity(0.58))
+                .foregroundStyle(AppTheme.mutedText)
         }
         .padding(16)
-        .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.25), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private var profileSupportCard: some View {
         Button {
-            guard let url = URL(string: "https://www.instagram.com/yooo_walter/") else { return }
+            guard let url = URL(string: "https://www.instagram.com/jxzue__xz/") else { return }
             UIApplication.shared.open(url)
         } label: {
             HStack(spacing: 13) {
                 Image(systemName: "camera.fill")
                     .font(.system(size: 19, weight: .bold))
-                    .foregroundStyle(AppTheme.ink)
+                    .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(AppTheme.activeTabGradient, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("INSTAGRAM • @YOOO_WALTER")
+                    Text("INSTAGRAM • @JXZUE__XZ")
                         .font(.system(size: 10, weight: .black, design: .rounded))
                         .tracking(0.8)
                         .foregroundStyle(AppTheme.secondaryAccent)
@@ -559,14 +632,14 @@ struct ContentView: View {
                 Spacer(minLength: 4)
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(AppTheme.secondaryAccent)
             }
             .padding(14)
-            .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.accent.opacity(0.35), lineWidth: 1))
+            .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Contact Walter on Instagram")
+        .accessibilityLabel("Contact Jxzue Sensi on Instagram")
     }
 
     private var profileLanguageCard: some View {
@@ -582,8 +655,8 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.25), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private var profileSignOutButton: some View {
@@ -596,11 +669,12 @@ struct ContentView: View {
             }
             .font(.system(size: 12, weight: .black, design: .rounded))
             .tracking(1)
-            .foregroundStyle(.black)
+            .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white, lineWidth: 1))
+            .background(AppTheme.activeTabGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppTheme.tabActiveBorder, lineWidth: 1))
+            .shadow(color: AppTheme.accent.opacity(0.32), radius: 12)
         }
         .buttonStyle(.plain)
         .accessibilityHint("Removes the saved key from this device and returns to Enter Key")
@@ -613,7 +687,7 @@ struct ContentView: View {
 
     private var supportedDeviceTab: some View {
         VStack(spacing: 16) {
-            gameIntro(title: "WALTER X CHEAT • COMPATIBILITY", subtitle: "DEVICE REQUIREMENTS", icon: "iphone")
+            gameIntro(title: "JXZUE SENSI • COMPATIBILITY", subtitle: "DEVICE REQUIREMENTS", icon: "iphone")
             devicePanel
             VStack(alignment: .leading, spacing: 12) {
                 panelTitle("SUPPORTED IOS VERSIONS", icon: "checkmark.seal.fill")
@@ -627,13 +701,13 @@ struct ContentView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Compatibility is checked using this device and its installed iOS version/build.")
                     .font(.system(size: 10, weight: .regular, design: .rounded))
-                    .foregroundStyle(AppTheme.paper.opacity(0.62))
+                    .foregroundStyle(AppTheme.mutedText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.accent.opacity(0.38), lineWidth: 1))
+            .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
         }
     }
 
@@ -641,15 +715,16 @@ struct ContentView: View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 25, weight: .black))
-                .foregroundStyle(AppTheme.accent)
+                .foregroundStyle(AppTheme.secondaryAccent)
                 .frame(width: 54, height: 54)
-                .background(AppTheme.ink, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(AppTheme.tabInactiveBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 20, weight: .black, design: .rounded))
+                    .font(.system(size: 19, weight: .black, design: .rounded))
                     .foregroundStyle(AppTheme.paper)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.75)
                 Text(subtitle)
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .tracking(1.2)
@@ -661,65 +736,59 @@ struct ContentView: View {
                 Label(status, systemImage: "checkmark.seal.fill")
                     .font(.system(size: 8, weight: .black, design: .rounded))
                     .tracking(0.4)
-                    .foregroundStyle(.green)
+                    .foregroundStyle(AppTheme.accent)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 7)
-                    .background(Color.green.opacity(0.12), in: Capsule())
-                    .overlay(Capsule().stroke(Color.green.opacity(0.4), lineWidth: 1))
+                    .background(AppTheme.accent.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().stroke(AppTheme.heroBorder.opacity(0.65), lineWidth: 1))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(
-            LinearGradient(colors: [AppTheme.referenceCard, AppTheme.ink.opacity(0.88)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.28), lineWidth: 1))
-        .shadow(color: AppTheme.secondaryAccent.opacity(0.12), radius: 18, y: 8)
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
+        .shadow(color: AppTheme.accent.opacity(0.14), radius: 16, y: 6)
     }
 
     private var brandHeader: some View {
-        HStack(spacing: 14) {
-            Image("VesperEmblem")
+        HStack(spacing: 12) {
+            Image("VesperBanner")
                 .resizable()
-                .scaledToFill()
-                .frame(width: 48, height: 48)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(AppTheme.accent.opacity(0.65), lineWidth: 1))
-            VStack(alignment: .leading, spacing: 3) {
-                Text("WALTER X CHEAT")
-                    .font(.system(size: 18, weight: .black, design: .rounded))
-                    .tracking(0.5)
+                .scaledToFit()
+                .frame(width: 112, height: 46)
+                .shadow(color: AppTheme.accent.opacity(0.55), radius: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("JXZUE SENSI")
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .tracking(0.6)
                     .foregroundStyle(AppTheme.paper)
                     .lineLimit(1)
                     .minimumScaleFactor(0.68)
-                Text("WALTER X CHEAT • OFFICIAL PANEL")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .tracking(0.6)
-                    .foregroundStyle(AppTheme.accent)
+                Text("CONTROL PRIVADO")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .tracking(0.8)
+                    .foregroundStyle(AppTheme.mutedText)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
             }
 
-            Spacer()
-            ZStack {
-                Circle().fill(AppTheme.accent.opacity(0.16)).frame(width: 54, height: 54).blur(radius: 9)
-                Image(systemName: "bolt.horizontal.fill")
-                    .font(.system(size: 22, weight: .black))
-                    .foregroundStyle(AppTheme.accent)
-                    .frame(width: 46, height: 46)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().stroke(AppTheme.accent.opacity(0.65), lineWidth: 1))
-                    .shadow(color: AppTheme.accent.opacity(0.45), radius: 12)
-            }
+            Spacer(minLength: 4)
+            Text("PANEL PRIVADO")
+                .font(.system(size: 9, weight: .black, design: .rounded))
+                .tracking(0.7)
+                .foregroundStyle(AppTheme.secondaryAccent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(AppTheme.tabInactiveBackground, in: Capsule())
+                .overlay(Capsule().stroke(AppTheme.pillBorder, lineWidth: 1))
+                .shadow(color: AppTheme.accent.opacity(0.28), radius: 8)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(.ultraThinMaterial.opacity(0.72), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.accent.opacity(0.28), lineWidth: 1))
-        .shadow(color: AppTheme.accent.opacity(0.14), radius: 18, y: 7)
+        .padding(.vertical, 10)
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
+        .shadow(color: AppTheme.accent.opacity(0.18), radius: 16, y: 6)
     }
 
     private var devicePanel: some View {
@@ -727,16 +796,16 @@ struct ContentView: View {
             panelTitle("CURRENT DEVICE STATUS", icon: "shield.lefthalf.filled")
             statusRow(icon: "apple.logo", title: "iOS", value: AppInfo.osVersion, color: AppTheme.secondaryAccent)
             statusRow(icon: "iphone", title: "Device", value: AppInfo.displayMachineName, color: AppTheme.secondaryAccent)
-            statusRow(icon: "checkmark.seal.fill", title: "Support", value: appState.isSupported ? "SUPPORTED" : "UNSUPPORTED", color: appState.isSupported ? .green : .red)
+            statusRow(icon: "checkmark.seal.fill", title: "Support", value: appState.isSupported ? "SUPPORTED" : "UNSUPPORTED", color: appState.isSupported ? AppTheme.accent : .red)
             Text(appState.isSupported ? "This device and iOS build are within the verified support range." : "This device or iOS build is outside the verified support range.")
                 .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundStyle(AppTheme.paper.opacity(0.62))
+                .foregroundStyle(AppTheme.mutedText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 10)
         }
         .padding(16)
-        .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.32), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private func patchOptions(
@@ -788,9 +857,9 @@ struct ContentView: View {
                         .foregroundStyle(AppTheme.secondaryAccent)
                         .padding(.vertical, 10)
                 } else if patchStore.hasCompletedInitialSync {
-                    Text("NO \(category.uppercased()) PATCHES — ADD FILES FROM WALTER X CHEAT")
+                    Text("NO \(category.uppercased()) PATCHES — ADD FILES FROM JXZUE SENSI")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundStyle(AppTheme.mutedText.opacity(0.78))
                         .padding(.vertical, 10)
                 } else {
                     Text("WAITING FOR ACTIVATION SESSION…")
@@ -944,22 +1013,22 @@ struct ContentView: View {
                 launchButton(
                     title: "FREE FIRE",
                     subtitle: "Abrir FF Normal",
-                    color: selectedPatchGame == "normal" ? Color.green : AppTheme.accent,
+                    color: selectedPatchGame == "normal" ? AppTheme.accent : AppTheme.secondaryAccent,
                     bundleID: "com.dts.freefireth",
                     scheme: "freefireth"
                 )
                 launchButton(
                     title: "FREE FIRE MAX",
                     subtitle: "Abrir FF Max",
-                    color: selectedPatchGame == "max" ? Color.green : AppTheme.secondaryAccent,
+                    color: selectedPatchGame == "max" ? AppTheme.accent : AppTheme.secondaryAccent,
                     bundleID: "com.dts.freefiremax",
                     scheme: "freefiremax"
                 )
             }
         }
         .padding(16)
-        .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.secondaryAccent.opacity(0.28), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
     }
 
     private func launchButton(title: String, subtitle: String, color: Color, bundleID: String = "com.dts.freefireth", scheme: String) -> some View {
@@ -981,14 +1050,14 @@ struct ContentView: View {
                     .minimumScaleFactor(0.8)
                 Text(subtitle)
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.62))
+                    .foregroundStyle(AppTheme.mutedText)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 82, alignment: .leading)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color.opacity(0.55), lineWidth: 1.2))
+            .background(AppTheme.tabInactiveBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color.opacity(0.65), lineWidth: 1.2))
         }
         .buttonStyle(.plain)
     }
@@ -999,39 +1068,249 @@ struct ContentView: View {
             Text("SISTEMA PRONTO")
                 .font(.system(size: 10, weight: .black, design: .rounded))
                 .tracking(1.2)
-                .foregroundStyle(.white.opacity(0.72))
+                .foregroundStyle(.white.opacity(0.78))
             Spacer()
-            Text("WALTER X CHEAT • READY")
+            Text("JXZUE SENSI • READY")
                 .font(.system(size: 9, weight: .bold, design: .rounded))
-                .foregroundStyle(AppTheme.accent.opacity(0.8))
+                .foregroundStyle(AppTheme.secondaryAccent)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
-        .background(AppTheme.referenceCard, in: Capsule())
-        .overlay(Capsule().stroke(AppTheme.secondaryAccent.opacity(0.25), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: Capsule())
+        .overlay(Capsule().stroke(AppTheme.cardBorder, lineWidth: 1))
+    }
+
+    private var hologramPreviewCard: some View {
+        let holoInfo: (title: String, desc: String, color: Color) = {
+            switch selectedHoloStyle {
+            case "prisma":
+                return ("Holograma Prisma", "Efecto de luz multicolor", Color(red: 0.72, green: 0.45, blue: 1.0))
+            case "azul":
+                return ("Holograma Azul Neón", "Resplandor azul eléctrico", Color(red: 0.22, green: 0.78, blue: 1.0))
+            case "rojo":
+                return ("Holograma Rojo Plasma", "Brillo rojo intenso", Color(red: 1.0, green: 0.28, blue: 0.36))
+            default:
+                return ("Holograma Verde", "Brillo esmeralda con pulso suave", AppTheme.accent)
+            }
+        }()
+
+        let options: [(id: String, title: String, sub: String)] = [
+            ("verde", "✧ Verde Esmeralda", "Brillo verde clásico"),
+            ("prisma", "✧ Prisma", "Destellos multicolor"),
+            ("azul", "✧ Azul Neón", "Resplandor frío"),
+            ("rojo", "✧ Rojo Plasma", "Brillo intenso"),
+        ]
+
+        return VStack(alignment: .leading, spacing: 12) {
+            panelTitle("HOLOGRAMAS · EFECTOS VISUALES", icon: "cube.transparent")
+            ZStack {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(
+                        RadialGradient(
+                            colors: [holoInfo.color.opacity(0.24), Color.black.opacity(0.90)],
+                            center: .center,
+                            startRadius: 10,
+                            endRadius: 130
+                        )
+                    )
+                Circle()
+                    .stroke(holoInfo.color.opacity(0.75), lineWidth: 2)
+                    .frame(width: 96, height: 96)
+                    .shadow(color: holoInfo.color, radius: 14)
+                Ellipse()
+                    .stroke(holoInfo.color.opacity(0.65), lineWidth: 1)
+                    .frame(width: 132, height: 42)
+                    .rotationEffect(.degrees(28))
+                Ellipse()
+                    .stroke(holoInfo.color.opacity(0.65), lineWidth: 1)
+                    .frame(width: 132, height: 42)
+                    .rotationEffect(.degrees(-28))
+                Image(systemName: "crown.fill")
+                    .font(.system(size: 34, weight: .bold))
+                    .foregroundStyle(holoInfo.color)
+                    .shadow(color: holoInfo.color, radius: 10)
+            }
+            .frame(height: 150)
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(holoInfo.color.opacity(0.8), lineWidth: 1))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(holoInfo.title)
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(holoInfo.desc)
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(AppTheme.mutedText)
+            }
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(options, id: \.id) { opt in
+                    let isSelected = selectedHoloStyle == opt.id
+                    Button {
+                        selectedHoloStyle = opt.id
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(opt.title)
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            Text(opt.sub)
+                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .foregroundStyle(AppTheme.mutedText)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(11)
+                        .background(
+                            isSelected ? AppTheme.tabActiveStart.opacity(0.55) : Color(red: 3 / 255, green: 15 / 255, blue: 8 / 255).opacity(0.72),
+                            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(isSelected ? AppTheme.tabActiveBorder : AppTheme.cardBorder, lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(16)
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
+    }
+
+    private var texturePreviewCard: some View {
+        let textureInfo: (title: String, desc: String) = {
+            switch selectedTextureStyle {
+            case "neon":
+                return ("Neón Esmeralda", "Brillo verde intenso con contraste oscuro.")
+            case "prisma":
+                return ("Prisma", "Colores iridiscentes de aspecto moderno.")
+            case "obsidian":
+                return ("Obsidiana", "Negro profundo con reflejos metálicos.")
+            default:
+                return ("Camuflaje Bosque", "Patrón natural en tonos verdes y tierra.")
+            }
+        }()
+
+        let items: [(id: String, title: String, sub: String)] = [
+            ("camo", "Camuflaje Bosque", "Tonos verdes y tierra"),
+            ("neon", "Neón Esmeralda", "Brillo verde intenso"),
+            ("prisma", "Prisma", "Colores iridiscentes"),
+            ("obsidian", "Obsidiana", "Negro con reflejos"),
+        ]
+
+        return VStack(alignment: .leading, spacing: 12) {
+            panelTitle("TEXTURAS · VISTA PREVIA", icon: "square.grid.2x2.fill")
+            textureSwatchGrid(style: selectedTextureStyle)
+                .frame(height: 82)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(textureInfo.title)
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(textureInfo.desc)
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(AppTheme.mutedText)
+            }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(items, id: \.id) { item in
+                    let isSelected = selectedTextureStyle == item.id
+                    Button {
+                        selectedTextureStyle = item.id
+                    } label: {
+                        VStack(alignment: .leading, spacing: 7) {
+                            textureSwatchGrid(style: item.id)
+                                .frame(height: 58)
+                            Text(item.title)
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            Text(item.sub)
+                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .foregroundStyle(AppTheme.mutedText)
+                                .lineLimit(1)
+                        }
+                        .padding(10)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(red: 16 / 255, green: 39 / 255, blue: 25 / 255), Color(red: 7 / 255, green: 19 / 255, blue: 11 / 255)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .stroke(isSelected ? AppTheme.tabActiveBorder : AppTheme.cardBorder, lineWidth: 1)
+                        )
+                        .shadow(color: isSelected ? AppTheme.accent.opacity(0.32) : .clear, radius: 10)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(16)
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
+    }
+
+    private func textureSwatchGrid(style: String) -> some View {
+        let cellColors: (Int) -> [Color] = { idx in
+            switch style {
+            case "neon":
+                return [AppTheme.accent, Color(red: 6 / 255, green: 53 / 255, blue: 28 / 255), Color(red: 186 / 255, green: 1.0, blue: 204 / 255)]
+            case "prisma":
+                return [Color(red: 111 / 255, green: 124 / 255, blue: 1.0), Color(red: 215 / 255, green: 92 / 255, blue: 1.0), Color(red: 67 / 255, green: 232 / 255, blue: 180 / 255)]
+            case "obsidian":
+                return [Color(red: 107 / 255, green: 119 / 255, blue: 112 / 255), Color(red: 8 / 255, green: 13 / 255, blue: 10 / 255), Color(red: 164 / 255, green: 182 / 255, blue: 170 / 255)]
+            default:
+                if idx % 3 == 0 {
+                    return [Color(red: 140 / 255, green: 155 / 255, blue: 106 / 255), Color(red: 38 / 255, green: 61 / 255, blue: 39 / 255)]
+                }
+                if idx % 3 == 1 {
+                    return [Color(red: 193 / 255, green: 181 / 255, blue: 138 / 255), Color(red: 77 / 255, green: 90 / 255, blue: 52 / 255)]
+                }
+                return [AppTheme.secondaryAccent.opacity(0.4), Color(red: 7 / 255, green: 19 / 255, blue: 11 / 255), AppTheme.accent.opacity(0.55)]
+            }
+        }
+        return VStack(spacing: 4) {
+            ForEach(0..<2, id: \.self) { row in
+                HStack(spacing: 4) {
+                    ForEach(0..<4, id: \.self) { col in
+                        let idx = row * 4 + col
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .fill(LinearGradient(colors: cellColors(idx), startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 0.7))
+                    }
+                }
+            }
+        }
+        .padding(5)
+        .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.15), lineWidth: 0.8))
     }
 
     private var developerCard: some View {
         VStack(spacing: 12) {
-            Image("VesperEmblem")
+            Image("VesperBanner")
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: .infinity)
-                .frame(height: 176)
-                .background(.black, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(height: 164)
+                .background(AppTheme.pageBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppTheme.heroBorder.opacity(0.55), lineWidth: 1))
             VStack(spacing: 4) {
-                Text("WALTER X CHEAT")
-                    .font(.system(size: 16, weight: .black, design: .rounded))
-                    .tracking(0.6)
+                Text("JXZUE SENSI")
+                    .font(.system(size: 18, weight: .black, design: .rounded))
+                    .tracking(0.8)
                     .foregroundStyle(AppTheme.paper)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
-                Text("Official developer and support on Instagram")
+                Text("Comunidad y novedades • Oficial")
                     .font(.system(size: 11, weight: .regular, design: .rounded))
-                    .foregroundStyle(AppTheme.paper.opacity(0.66))
-                Text("developed by Walter (@yooo_walter)")
-                    .font(.system(size: 10, weight: .light, design: .rounded))
+                    .foregroundStyle(AppTheme.mutedText)
+                Text("Jxzue Sensi (@jxzue__xz)")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
                     .tracking(0.8)
                     .foregroundStyle(AppTheme.secondaryAccent)
                     .padding(.top, 4)
@@ -1039,21 +1318,61 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.accent.opacity(0.42), lineWidth: 1))
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
+    }
+
+    private var whatsappCard: some View {
+        Button {
+            guard let url = URL(string: "https://wa.me/15017861652") else { return }
+            UIApplication.shared.open(url)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "phone.bubble.left.fill")
+                    .font(.system(size: 20, weight: .black))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(AppTheme.activeTabGradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("WHATSAPP")
+                        .font(.system(size: 9, weight: .black, design: .rounded))
+                        .tracking(0.8)
+                        .foregroundStyle(AppTheme.secondaryAccent)
+                    Text("+1 (501) 786-1652")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(AppTheme.paper)
+                }
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(AppTheme.secondaryAccent)
+            }
+            .padding(15)
+            .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Open Jxzue Sensi WhatsApp")
     }
 
     private var instagramCard: some View {
         Button {
-            guard let url = URL(string: "https://www.instagram.com/yooo_walter/") else { return }
+            guard let url = URL(string: "https://www.instagram.com/jxzue__xz/") else { return }
             UIApplication.shared.open(url)
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "camera.fill")
                     .font(.system(size: 20, weight: .black))
-                    .foregroundStyle(AppTheme.ink)
+                    .foregroundStyle(.white)
                     .frame(width: 48, height: 48)
-                    .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(
+                        LinearGradient(
+                            colors: [Color(red: 0.99, green: 0.35, blue: 0.29), Color(red: 0.84, green: 0.14, blue: 0.62), Color(red: 0.16, green: 0.35, blue: 0.92)],
+                            startPoint: .bottomLeading,
+                            endPoint: .topTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
                 VStack(alignment: .leading, spacing: 4) {
                     Text("OFFICIAL INSTAGRAM")
                         .font(.system(size: 9, weight: .black, design: .rounded))
@@ -1061,7 +1380,7 @@ struct ContentView: View {
                         .foregroundStyle(AppTheme.secondaryAccent)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
-                    Text("WALTER X CHEAT • @YOOO_WALTER")
+                    Text("JXZUE SENSI • @JXZUE__XZ")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .foregroundStyle(AppTheme.paper)
                         .lineLimit(1)
@@ -1070,14 +1389,14 @@ struct ContentView: View {
                 Spacer()
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(AppTheme.secondaryAccent)
             }
             .padding(15)
-            .background(AppTheme.paper.opacity(0.11), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.accent.opacity(0.55), lineWidth: 1))
+            .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppTheme.cardBorder, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Open Walter X Cheat Instagram")
+        .accessibilityLabel("Open Jxzue Sensi Instagram")
     }
 
     private func channelButton(title: String, url: String) -> some View {
@@ -1549,7 +1868,7 @@ private struct PatchOptionCard: View {
                     Text(isEnabled ? "INJECTED" : target)
                         .font(.system(size: 9, weight: .bold, design: .rounded))
                         .tracking(0.8)
-                        .foregroundStyle(isEnabled ? Color.green : color.opacity(0.9))
+                        .foregroundStyle(isEnabled ? AppTheme.accent : AppTheme.secondaryAccent)
                         .frame(height: 12, alignment: .leading)
                     Text(target)
                         .font(.system(size: 8, weight: .black, design: .rounded))
@@ -1557,13 +1876,13 @@ private struct PatchOptionCard: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(color.opacity(0.24), in: Capsule())
-                        .overlay(Capsule().stroke(color.opacity(0.65), lineWidth: 0.8))
+                        .background(AppTheme.tabInactiveBackground, in: Capsule())
+                        .overlay(Capsule().stroke(AppTheme.pillBorder, lineWidth: 0.8))
                 }
                 if !statusText.isEmpty {
                     Text(statusText)
                         .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(AppTheme.secondaryAccent.opacity(0.82))
+                        .foregroundStyle(AppTheme.mutedText)
                         .lineLimit(2)
                 }
             }
@@ -1574,30 +1893,37 @@ private struct PatchOptionCard: View {
                     .font(.system(size: 9, weight: .black, design: .rounded))
                     .lineLimit(1)
                     .frame(width: 92, height: 32, alignment: .center)
-                .foregroundStyle(isEnabled ? Color.black : AppTheme.secondaryAccent)
+                .foregroundStyle(isEnabled ? Color.white : AppTheme.secondaryAccent)
                 .background(
-                    isEnabled ? Color.green : AppTheme.secondaryAccent.opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    Group {
+                        if isEnabled {
+                            AppTheme.activeTabGradient
+                        } else {
+                            AppTheme.tabInactiveBackground
+                        }
+                    },
+                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
                 )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .stroke(isEnabled ? Color.green : AppTheme.secondaryAccent.opacity(0.72), lineWidth: 1.1)
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .stroke(isEnabled ? AppTheme.tabActiveBorder : AppTheme.pillBorder, lineWidth: 1.1)
                 }
+                .shadow(color: isEnabled ? AppTheme.accent.opacity(0.35) : .clear, radius: 8)
             }
             .buttonStyle(.plain)
             .disabled(isBusy)
         }
         }
-        .frame(maxWidth: .infinity, minHeight: 58)
+        .frame(maxWidth: .infinity, minHeight: 62)
         .padding(.horizontal, 14)
-        .background(
-            LinearGradient(
-                colors: [AppTheme.referenceCard.opacity(0.92), Color.black.opacity(0.28)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
+        .padding(.vertical, 8)
+        .background(AppTheme.cardGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(isEnabled ? AppTheme.heroBorder.opacity(0.85) : AppTheme.cardBorder, lineWidth: 1)
         )
-        .shadow(color: .clear, radius: 0, y: 0)
+        .padding(.vertical, 4)
+        .shadow(color: AppTheme.accent.opacity(isEnabled ? 0.18 : 0.06), radius: 10, y: 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(statusText.isEmpty ? "\(name), \(target), \(isEnabled ? "Injected" : "Not injected")" : "\(name), \(target), \(statusText), \(isEnabled ? "Injected" : "Not injected")")
     }
@@ -1771,22 +2097,42 @@ private struct PatchUnlockPrompt: View {
 }
 
 struct AnimatedHyperBackdrop: View {
+    @AppStorage("jxzue.backgroundAnimationEnabled") private var backgroundAnimationEnabled = true
+
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color.black
+                AppTheme.pageBackground
                 if let bgImage = UIImage(named: "WalterBackdrop") {
-                    Image(uiImage: bgImage)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height)
-                        .clipped()
+                    if backgroundAnimationEnabled {
+                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { timeline in
+                            let t = timeline.date.timeIntervalSinceReferenceDate
+                            let progress = (sin(t * .pi / 11.0) + 1.0) * 0.5
+                            let scale = 1.04 + progress * 0.08
+                            let offsetX = (progress - 0.5) * 12.0
+                            let offsetY = -progress * 8.0
+                            Image(uiImage: bgImage)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: geo.size.width, height: geo.size.height)
+                                .scaleEffect(scale)
+                                .offset(x: offsetX, y: offsetY)
+                                .clipped()
+                        }
+                    } else {
+                        Image(uiImage: bgImage)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .scaleEffect(1.04)
+                            .clipped()
+                    }
                 }
                 LinearGradient(
                     colors: [
-                        Color.black.opacity(0.36),
-                        Color.black.opacity(0.18),
-                        Color.black.opacity(0.46)
+                        Color(red: 0, green: 8 / 255, blue: 2 / 255).opacity(0.18),
+                        Color(red: 0, green: 8 / 255, blue: 2 / 255).opacity(0.30),
+                        Color(red: 0, green: 8 / 255, blue: 2 / 255).opacity(0.46)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
